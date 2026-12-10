@@ -213,6 +213,7 @@ var ICON = {
   trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg>',
   aa: '<svg viewBox="0 0 24 24"><path d="M3 19l4.5-13L12 19M5 14.5h5"/><path d="M15 19l3-8 3 8M16 16.5h4"/></svg>',
+  dua: '<svg viewBox="0 0 24 24"><circle cx="12" cy="3.7" r="1.25"/><circle cx="17.1" cy="5.9" r="1.25"/><circle cx="19.3" cy="10.5" r="1.25"/><circle cx="17.5" cy="15.3" r="1.25"/><circle cx="13.2" cy="17.3" r="1.25"/><circle cx="8.6" cy="15.7" r="1.25"/><circle cx="6" cy="11.2" r="1.25"/><circle cx="7.5" cy="6.4" r="1.25"/><path d="M11.4 18.4v2.2"/><circle cx="12" cy="21.8" r="1.35"/></svg>',
   sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>'
 };
 
@@ -231,7 +232,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') clos
 var NAV = [
   { href: '#/', label: 'المصحف', icon: ICON.grid, match: ['home'] },
   { href: '#/hadith', label: 'أحاديث', icon: ICON.book, match: ['hadith'] },
-  { href: '#/duas', label: 'أدعية', icon: ICON.spark, match: ['duas'] },
+  { href: '#/duas', label: 'أدعية', icon: ICON.dua, match: ['duas'] },
   { href: '#/marks', label: 'المفضلة', icon: ICON.mark, match: ['marks'] },
   { href: '#/settings', label: 'الإعدادات', icon: ICON.sliders, match: ['settings'] }
 ];
