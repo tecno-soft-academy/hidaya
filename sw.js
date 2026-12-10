@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'nur-v10';
+var V = 'nur-v11';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
@@ -8,7 +8,14 @@ var ASSETS = [
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'
 ];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(V).then(function (c) {
+    return Promise.all(ASSETS.map(function (u) {
+      return fetch(new Request(u, { cache: 'reload' })).then(function (r) {
+        if (!r || !r.ok) throw new Error('asset ' + u);
+        return c.put(u, r);
+      });
+    }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -23,7 +30,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== location.origin) return; /* الصوت وغيره: شبكة فقط */
   if (SHELL.indexOf(url.pathname) >= 0 || url.pathname === '/nur') {
     /* ملفات التطبيق: الشبكة أولًا حتى لا تبقى نسخة قديمة، والكاش عند انقطاع الشبكة */
-    e.respondWith(fetch(req).then(function (res) {
+    e.respondWith(fetch(new Request(req, { cache: 'reload' })).then(function (res) {
       var copy = res.clone();
       caches.open(V).then(function (c) { c.put(req, copy); });
       return res;
