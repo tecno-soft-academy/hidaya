@@ -1,0 +1,24 @@
+name: deploy2
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: unzip and commit
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "no zip to deploy"; exit 0; fi
+          for z in "${zips[@]}"; do unzip -o "$z" -d .; done
+          find . -maxdepth 1 -name '[0-9]*-*' -delete
+          rm -f *.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy site files" || true
+          git push
