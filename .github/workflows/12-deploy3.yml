@@ -1,0 +1,28 @@
+name: fonts
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch qcf page fonts
+        run: |
+          mkdir -p fonts/qcf
+          cd fonts/qcf
+          seq 1 604 | xargs -P 6 -I{} sh -c 'test -s p{}.woff2 || curl -sSfL -o p{}.woff2 https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p{}.woff2 || rm -f p{}.woff2'
+          cd ../..
+          n=$(ls fonts/qcf/*.woff2 2>/dev/null | wc -l)
+          small=$(find fonts/qcf -name '*.woff2' -size -5k | wc -l)
+          echo "fonts=$n small=$small"
+          if [ "$n" -lt 604 ] || [ "$small" -gt 0 ]; then echo "font fetch incomplete"; exit 1; fi
+      - name: commit fonts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "add qcf page fonts" || echo "nothing to commit"
+          git push
