@@ -1,17 +1,17 @@
 /* ===== Fonts ===== */
 @font-face{
   font-family:'KFGQPC Hafs';
-  src:url('uthmanic-hafs.woff2') format('woff2');
+  src:url('fonts/uthmanic-hafs.woff2') format('woff2');
   font-weight:400;font-style:normal;font-display:block;
 }
 @font-face{
   font-family:'Amiri Quran';
-  src:url('amiri-quran.woff2') format('woff2');
+  src:url('fonts/amiri-quran.woff2') format('woff2');
   font-weight:400;font-style:normal;font-display:swap;
 }
 @font-face{
   font-family:'Noto Sans Arabic';
-  src:url('noto-sans-arabic.woff2') format('woff2');
+  src:url('fonts/noto-sans-arabic.woff2') format('woff2');
   font-weight:100 900;font-style:normal;font-display:swap;
 }
 

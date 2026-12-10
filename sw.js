@@ -2,9 +2,9 @@
 var V = 'nur-v3';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
-  './quran-meta.js', './quran-text.js', './hadith.js', './duas.js',
-  './uthmanic-hafs.woff2', './amiri-quran.woff2', './noto-sans-arabic.woff2',
-  './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-48.png'
+  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js',
+  './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'
 ];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
