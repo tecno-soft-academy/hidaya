@@ -360,44 +360,64 @@ function mushafPage(n) {
   if (!window.MUSHAF || !MUSHAF.pages) return null;
   return MUSHAF.pages[n - 1] || null;
 }
-var _fitCache = null;
-function globalFit() {
-  if (_fitCache) return _fitCache;
-  var probe = document.getElementById('mlines');
-  var W = probe ? probe.clientWidth : 0;
-  if (!W) return 16;
-  var box = document.createElement('div');
-  box.className = 'mlines';
-  box.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;width:' + W + 'px;font-size:26px;line-height:1.9';
-  var sample = [];
-  var total = MUSHAF.pages.length;
-  for (var i = 0; i < total; i += 7) sample.push(MUSHAF.pages[i]);
-  sample.push(MUSHAF.pages[292], MUSHAF.pages[603], MUSHAF.pages[0], MUSHAF.pages[1]);
-  var html = '';
-  sample.forEach(function (pg) {
-    pg.l.forEach(function (h) { if (h) html += '<div class="ml">' + h + '</div>'; });
-  });
-  box.innerHTML = html;
-  document.body.appendChild(box);
-  var max = 0, kids = box.children;
-  for (var k = 0; k < kids.length; k++) { if (kids[k].scrollWidth > max) max = kids[k].scrollWidth; }
-  document.body.removeChild(box);
-  _fitCache = max > 0 ? 26 * (W / max) * 0.98 : 18;
-  if (_fitCache > 34) _fitCache = 34;
-  if (_fitCache < 10) _fitCache = 10;
-  return _fitCache;
+var _fontReady = {};
+function loadPageFont(n) {
+  var fam = 'QCF P' + n;
+  if (_fontReady[n]) return Promise.resolve(fam);
+  var st = document.createElement('style');
+  st.id = 'qcf-' + n;
+  st.textContent = "@font-face{font-family:'" + fam + "';src:url('fonts/qcf/p" + n + ".woff2') format('woff2');font-display:block}";
+  document.head.appendChild(st);
+  _fontReady[n] = true;
+  if (document.fonts && document.fonts.load) {
+    return document.fonts.load('16px "' + fam + '"').then(function () { return fam; }, function () { return fam; });
+  }
+  return Promise.resolve(fam);
 }
 function fitPage() {
   var box = document.getElementById('mlines');
   if (!box) return;
-  var fs = globalFit();
+  var W = box.clientWidth;
+  if (!W) return;
+  var base = 26, i, els = box.children, w0 = [], max = 0;
+  box.style.fontSize = base + 'px';
+  box.style.wordSpacing = '0px';
+  for (i = 0; i < els.length; i++) {
+    var r = document.createRange();
+    r.selectNodeContents(els[i]);
+    var w = r.getBoundingClientRect().width;
+    w0.push(w);
+    if (w > max) max = w;
+  }
+  var fs = max > 0 ? base * (W * 0.99) / max : base;
   var top = document.querySelector('.topbar');
-  var availH = window.innerHeight - (top ? top.getBoundingClientRect().height : 64) - 150;
-  var cap = availH > 200 ? availH / (15 * 1.9) : fs;
+  var bar = document.getElementById('install');
+  var barH = 0;
+  if (bar && !bar.hidden && getComputedStyle(bar).display !== 'none') {
+    barH = bar.getBoundingClientRect().height + 12;
+  }
+  var availH = window.innerHeight - (top ? top.getBoundingClientRect().height : 64) - barH - 118;
+  if (availH < 200) availH = 200;
+  var cap = availH * 1.35 / (15 * 1.85);
   if (fs > cap) fs = cap;
+  if (fs > 46) fs = 46;
+  if (fs < 8) fs = 8;
   box.style.fontSize = fs.toFixed(2) + 'px';
-  box.style.lineHeight = '1.9';
-  box.style.textAlign = 'center';
+  box.style.lineHeight = '1.85';
+  var k = fs / base;
+  for (i = 0; i < els.length; i++) {
+    var el = els[i];
+    el.style.wordSpacing = '0px';
+    if (el.classList.contains('sn') || el.classList.contains('bsm')) continue;
+    var txt = (el.textContent || '').replace(/^\s+|\s+$/g, '');
+    var spaces = (txt.match(/\s+/g) || []).length;
+    if (!spaces) continue;
+    var nat = w0[i] * k;
+    var gap = (W * 0.99 - nat) / spaces;
+    var maxGap = fs * 0.42;
+    if (gap > maxGap) gap = maxGap;
+    if (gap > 0.4) el.style.wordSpacing = gap.toFixed(2) + 'px';
+  }
 }
 function fitHeader() {
   var bar = document.querySelector('.topbar');
@@ -447,7 +467,7 @@ function renderPage(app, n) {
   var types = (pg.s || []).map(function (x) { return x[1]; });
   var typeTxt = types.length && types.every(function (t) { return t === types[0]; }) ? types[0] : types.join(' · ');
   var lines = pg.l.map(function (h) {
-    return '<div class="ml">' + (h || '&nbsp;') + '</div>';
+    return h ? '<div class="ml">' + h + '</div>' : '<div class="ml mle">&nbsp;</div>';
   }).join('');
   app.innerHTML = '<header class="topbar solid">'
     + '<button class="icon-btn" id="back" aria-label="رجوع">' + ICON.back + '</button>'
@@ -461,8 +481,26 @@ function renderPage(app, n) {
     + '<button id="pnext">التالية ' + ICON.back + '</button></div>'
     + '<div class="mp-hint">اسحب لليمين أو الشمال للتنقل · اضغط آية للتفسير · اضغط مطولًا للاستماع</div>'
     + '</main>';
-  fitPage();
   fitHeader();
+  var mbox = document.getElementById('mlines');
+  mbox.style.visibility = 'hidden';
+  loadPageFont(n).then(function (fam) {
+    if (!document.fonts || !document.fonts.check('20px "' + fam + '"')) return false;
+    mbox.style.fontFamily = "'" + fam + "'";
+    fitPage();
+    mbox.style.visibility = '';
+    return true;
+  }).then(function (ok) {
+    if (ok) return;
+    mbox.innerHTML = (pg.t || []).map(function (t) {
+      return t ? '<div class="ml">' + esc(t) + '</div>' : '<div class="ml mle">&nbsp;</div>';
+    }).join('');
+    mbox.style.fontFamily = 'var(--quran)';
+    fitPage();
+    mbox.style.visibility = '';
+    var hint = document.querySelector('.mp-hint');
+    if (hint) hint.innerHTML = 'خط صفحة المصحف مش محمّل على جهازك (يحتاج إنترنت مرة واحدة لهذه الصفحة) — نزّل التطبيق من الإعدادات للعمل بدون إنترنت.';
+  });
   document.getElementById('back').addEventListener('click', function () {
     if (history.length > 1) history.back(); else location.hash = '#/';
   });
@@ -825,6 +863,9 @@ var OFFLINE_ASSETS = [
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-48.png'
 ];
+(function () {
+  for (var i = 1; i <= 604; i++) OFFLINE_ASSETS.push('./fonts/qcf/p' + i + '.woff2');
+})();
 function offlineInfo() {
   try { return JSON.parse(LS.get('q.offline') || 'null'); } catch (e) { return null; }
 }
@@ -853,15 +894,15 @@ function offlineCard() {
   return '<div class="card" id="offcard">'
     + '<div class="set"><div><div class="set-t">العمل بدون إنترنت</div>'
     + '<div class="set-s">' + (inf
-      ? 'محمّل ✓ — النص والخط والصور محفوظة على جهازك'
-      : 'نزّل النص والخط والصور مرة واحدة، وبعدها التطبيق يشتغل بدون نت') + '</div></div>'
+      ? 'محمّل ✓ — النص وخطوط الصفحات محفوظة على جهازك'
+      : 'نزّل النص وخطوط المصحف مرة واحدة، وبعدها التطبيق يشتغل بدون نت') + '</div></div>'
     + '<div class="row-end">' + (inf ? '<span class="dl-ok">✓</span>' : '') + '</div></div>'
     + '<div class="dl">'
     + '<button class="dl-btn" id="dlgo">' + (inf ? 'تحديث المحتوى' : 'تحميل التطبيق للعمل بدون إنترنت') + '</button>'
     + '<div class="dl-bar" id="dlbar" hidden><i id="dlfill"></i></div>'
     + '<div class="dl-st" id="dlst" hidden></div>'
     + '</div>'
-    + '<div class="dl-note">الصوت يحتاج إنترنت ولا يُحمَّل. باقي التطبيق — المصحف والأحاديث والأدعية والبحث — يعمل أوفلاين. حجم المحتوى حوالي ٢ ميجابايت؛ لو المتصفح رفض الحفظ اتأكد إن على جهازك مساحة كافية.</div>'
+    + '<div class="dl-note">الصوت يحتاج إنترنت ولا يُحمَّل. باقي التطبيق — المصحف والأحاديث والأدعية والبحث — يعمل أوفلاين. الحجم حوالي ٥٠ ميجابايت لأن التحميل يشمل خطوط صفحات المصحف كلها (٦٠٤ خط) لتشتغل برسم المدينة بدون نت. سيب التحميل يكمل من غير ما تقفل التطبيق؛ لو المتصفح رفض الحفظ اتأكد إن على جهازك مساحة كافية.</div>'
     + '</div>';
 }
 function startDownload(app) {
