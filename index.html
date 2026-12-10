@@ -7,6 +7,9 @@
 <meta name="description" content="نور — مصحف كامل بالرسم العثماني، مع فهرس السور والأجزاء، وعلامة آخر موضع، والمفضلة، ووضع ليلي.">
 <meta name="theme-color" content="#0f6b4f">
 <meta name="color-scheme" content="light dark">
+<script>
+(function(){try{var t=localStorage.getItem("q.theme");t=t?JSON.parse(t):"auto";var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");var m=document.querySelector("meta[name=theme-color]");if(m)m.setAttribute("content",d?"#0b100e":"#0f6b4f");}catch(e){}})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -19,11 +22,13 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="welcome" class="welcome" role="status" aria-label="ترحيب">
+<div id="welcome" class="welcome" role="status" aria-label="شاشة الترحيب">
   <div class="welcome-in">
+    <img class="welcome-icon" src="icons/icon-192.png" alt="أيقونة تطبيق نور" width="92" height="92">
     <div class="welcome-salam">السلام عليكم</div>
-    <div class="welcome-rule"></div>
-    <div class="welcome-brand">نور — القرآن الكريم</div>
+    <div class="welcome-brand">تطبيق نور لحفظ القرآن الكريم</div>
+    <div class="welcome-bar" aria-hidden="true"><i></i></div>
+    <div class="welcome-hint">لمسة واحدة للتخطي</div>
   </div>
 </div>
 <script>
@@ -32,20 +37,33 @@
   if (!w) return;
   var seen = false;
   try { seen = sessionStorage.getItem('nur.welcomed') === '1'; } catch (e) {}
-  if (seen) { w.parentNode.removeChild(w); return; }
+  if (seen) { w.parentNode.removeChild(w); document.documentElement.classList.remove('welcoming'); return; }
   try { sessionStorage.setItem('nur.welcomed', '1'); } catch (e) {}
   document.documentElement.classList.add('welcoming');
-  var t = setTimeout(close, 2000);
+  var DUR = 10000, t0 = Date.now(), raf = 0;
+  var bar = w.querySelector('.welcome-bar i');
+  function tick() {
+    var p = Math.min(1, (Date.now() - t0) / DUR);
+    if (bar) bar.style.width = (p * 100).toFixed(2) + '%';
+    if (p < 1) raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+  var t = setTimeout(close, DUR);
+  var done = false;
   function close() {
+    if (done) return; done = true;
     clearTimeout(t);
+    cancelAnimationFrame(raf);
     document.documentElement.classList.remove('welcoming');
     window.removeEventListener('pointerdown', close, true);
     window.removeEventListener('keydown', close, true);
+    window.removeEventListener('touchstart', close, true);
     if (!w.parentNode) return;
     w.classList.add('out');
-    setTimeout(function(){ if (w.parentNode) w.parentNode.removeChild(w); }, 420);
+    setTimeout(function(){ if (w.parentNode) w.parentNode.removeChild(w); }, 380);
   }
   window.addEventListener('pointerdown', close, true);
+  window.addEventListener('touchstart', close, true);
   window.addEventListener('keydown', close, true);
 })();
 </script>
