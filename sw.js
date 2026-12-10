@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'nur-v5';
+var V = 'nur-v6';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
