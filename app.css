@@ -401,3 +401,24 @@ html[data-theme="dark"] .dl-btn{color:#07120d}
 .dl-st.err{color:#c0563f}
 .dl-ok{color:var(--accent);font-weight:700}
 .dl-note{font-size:.74rem;line-height:1.7;color:var(--muted);padding:12px 16px 16px;border-top:1px solid var(--line);margin-top:12px}
+
+/* ===== صفحة المصحف ===== */
+.mpage{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:var(--shadow);margin:6px 0 10px}
+.mframe{border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));border-radius:10px;padding:12px 10px 8px;background:
+  linear-gradient(var(--card),var(--card)) padding-box}
+.mlines{font-family:var(--quran);direction:rtl;text-align:center;color:var(--ink);overflow:hidden}
+.mlines .ml{white-space:nowrap;overflow:hidden;text-overflow:clip;display:block}
+.mlines .sn{display:inline-block;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
+  border-radius:8px;padding:0 .6em;line-height:1.6}
+.mlines .bsm{color:var(--ink)}
+.mlines .vw{cursor:pointer;border-radius:4px}
+.mlines .vw:active{background:var(--accent-soft)}
+.mlines .ae{color:var(--gold)}
+.mp-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:.74rem;padding:8px 6px 2px}
+.mp-nav{display:flex;justify-content:space-between;gap:10px;margin:2px 0 12px}
+.mp-nav button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);font-size:.9rem;color:var(--ink)}
+.mp-nav button[disabled]{opacity:.4}
+.mp-nav button svg{width:18px;height:18px}
+.mp-hint{text-align:center;font-size:.72rem;color:var(--muted);padding:0 10px 18px;line-height:1.9}
+.verses .tail{white-space:nowrap}
