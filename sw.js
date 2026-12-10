@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'nur-v6';
+var V = 'nur-v7';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
@@ -14,11 +14,25 @@ self.addEventListener('activate', function (e) {
     return Promise.all(keys.filter(function (k) { return k !== V && k !== 'nur-offline'; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+var SHELL = ['/nur/', '/nur/index.html', '/nur/app.js', '/nur/app.css', '/nur/sw.js', '/nur/manifest.webmanifest'];
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return; /* الصوت وغيره: شبكة فقط */
+  if (SHELL.indexOf(url.pathname) >= 0 || url.pathname === '/nur') {
+    /* ملفات التطبيق: الشبكة أولًا حتى لا تبقى نسخة قديمة، والكاش عند انقطاع الشبكة */
+    e.respondWith(fetch(req).then(function (res) {
+      var copy = res.clone();
+      caches.open(V).then(function (c) { c.put(req, copy); });
+      return res;
+    }).catch(function () {
+      return caches.match(req, { ignoreSearch: true }).then(function (hit) {
+        return hit || caches.match('./index.html');
+      });
+    }));
+    return;
+  }
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
