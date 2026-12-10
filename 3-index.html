@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نور — القرآن الكريم</title>
+<meta name="description" content="نور — مصحف كامل بالرسم العثماني، مع فهرس السور والأجزاء، وعلامة آخر موضع، والمفضلة، ووضع ليلي.">
+<meta name="theme-color" content="#0f6b4f">
+<meta name="color-scheme" content="light dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="نور">
+<link rel="preload" href="amiri-quran.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="noto-sans-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="welcome" class="welcome" role="status" aria-label="ترحيب">
+  <div class="welcome-in">
+    <div class="welcome-salam">السلام عليكم</div>
+    <div class="welcome-rule"></div>
+    <div class="welcome-brand">نور — القرآن الكريم</div>
+  </div>
+</div>
+<script>
+(function(){
+  var w = document.getElementById('welcome');
+  if (!w) return;
+  var seen = false;
+  try { seen = sessionStorage.getItem('nur.welcomed') === '1'; } catch (e) {}
+  if (seen) { w.parentNode.removeChild(w); return; }
+  try { sessionStorage.setItem('nur.welcomed', '1'); } catch (e) {}
+  document.documentElement.classList.add('welcoming');
+  var t = setTimeout(close, 2000);
+  function close() {
+    clearTimeout(t);
+    document.documentElement.classList.remove('welcoming');
+    window.removeEventListener('pointerdown', close, true);
+    window.removeEventListener('keydown', close, true);
+    if (!w.parentNode) return;
+    w.classList.add('out');
+    setTimeout(function(){ if (w.parentNode) w.parentNode.removeChild(w); }, 420);
+  }
+  window.addEventListener('pointerdown', close, true);
+  window.addEventListener('keydown', close, true);
+})();
+</script>
+<div id="app"><div class="boot"><div class="boot-ring"></div></div></div>
+<nav id="tabbar" hidden></nav>
+<div id="sheet" hidden></div>
+<div id="install" hidden></div>
+<div id="toast" hidden></div>
+<script src="quran-meta.js"></script>
+<script src="quran-text.js"></script>
+<script src="hadith.js"></script>
+<script src="duas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
