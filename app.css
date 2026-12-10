@@ -41,7 +41,7 @@
   --qfs:28px;
   --radius:18px;
   --tab-h:64px;
-  --sans:'Noto Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  --sans:'Cairo','Noto Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;
   --quran:'KFGQPC Hafs','Amiri Quran',serif;
   --naskh:'Amiri Quran','Amiri',serif;
   --ui:'Cairo','Noto Sans Arabic',system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;
@@ -294,7 +294,7 @@ html[data-theme="dark"] .seg button[aria-pressed="true"]{border:1px solid var(--
 .tf-head{display:flex;flex-direction:column;gap:2px;padding:2px 4px 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .tf-head b{font-size:.95rem;color:var(--accent)}
 .tf-head span{font-size:.74rem;color:var(--muted)}
-.tf-body{max-height:42vh;overflow:auto;font-size:.92rem;line-height:2.05;color:var(--ink);padding:0 2px;-webkit-overflow-scrolling:touch}
+.tf-body{max-height:42vh;overflow:auto;font-family:var(--sans);font-size:.95rem;line-height:2;color:var(--ink);padding:0 2px;-webkit-overflow-scrolling:touch}
 .tf-body p{margin:0 0 10px}
 .tf-load{color:var(--muted);font-size:.85rem;padding:8px 0}
 .tf-err{color:#c0563f;font-size:.85rem;line-height:1.9}
@@ -307,7 +307,7 @@ html[data-theme="dark"] .seg button[aria-pressed="true"]{border:1px solid var(--
 .tfp-head{display:flex;flex-direction:column;gap:2px;padding:4px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .tfp-head b{font-size:1.02rem;color:var(--accent)}
 .tfp-head span{font-size:.78rem;color:var(--muted)}
-.tfp-body{line-height:2.05;color:var(--ink);padding:2px;overflow-wrap:break-word;word-wrap:break-word}
+.tfp-body{font-family:var(--sans);font-size:1rem;line-height:2;color:var(--ink);padding:2px;overflow-wrap:break-word;word-wrap:break-word}
 .tfp-body p{margin:0 0 12px}
 .tfp-body br{content:''}
 @keyframes fade{from{opacity:0}}

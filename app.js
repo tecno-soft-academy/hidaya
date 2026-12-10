@@ -289,6 +289,13 @@ function render() {
   renderHome(app);
   document.title = 'نور — القرآن الكريم';
 }
+function fitAllHeaders() { try { fitHeader(); } catch (e) {} }
+var _render = render;
+render = function () { _render.apply(this, arguments); fitAllHeaders(); };
+if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+  document.fonts.ready.then(fitAllHeaders);
+}
+window.addEventListener('resize', fitAllHeaders);
 window.addEventListener('hashchange', render);
 window.addEventListener('scroll', function () {
   var m = (location.hash || '').match(/^#\/t\/(\d+)\/(\d+)\/(\d+)/);
@@ -451,18 +458,20 @@ function fitHeader() {
   if (title) {
     title.style.whiteSpace = 'nowrap';
     title.style.overflow = 'hidden';
-    title.style.textOverflow = '';
+    title.style.textOverflow = 'clip';
+    title.style.fontSize = '';
     var tf = parseFloat(getComputedStyle(title).fontSize) || 17;
     var tfs = tf, tg = 0;
     title.style.fontSize = tfs + 'px';
-    while (title.scrollWidth > title.clientWidth + 1 && tfs > 11 && tg++ < 30) {
-      tfs -= 0.5;
+    while (title.scrollWidth > title.clientWidth && tfs > 10.5 && tg++ < 40) {
+      tfs -= 0.25;
       title.style.fontSize = tfs + 'px';
     }
-    if (title.scrollWidth > title.clientWidth + 1) title.style.textOverflow = 'ellipsis';
+    title.style.textOverflow = title.scrollWidth > title.clientWidth ? 'ellipsis' : 'clip';
   }
   if (!sub) return;
   sub.style.whiteSpace = 'nowrap';
+  sub.style.fontSize = '';
   var fs = 12;
   sub.style.fontSize = fs + 'px';
   var guard = 0;
