@@ -35,7 +35,7 @@ var RECITERS = [
   { id: 'husary', name: 'محمود خليل الحصري', dir: 'Husary_128kbps' }
 ];
 function reciter() { for (var i = 0; i < RECITERS.length; i++) if (RECITERS[i].id === S.reciter) return RECITERS[i]; return RECITERS[0]; }
-function audioUrl(s, a) { return 'https://everyayah.com/' + reciter().dir + '/' + pad3(s) + pad3(a) + '.mp3'; }
+function audioUrl(s, a) { return 'https://everyayah.com/data/' + reciter().dir + '/' + pad3(s) + pad3(a) + '.mp3'; }
 
 /* ---------- فهارس ---------- */
 var STARTS = M.suras.map(function (s) { return s.start; });
@@ -644,10 +644,10 @@ function renderMarks(app) {
 var OFFLINE_CACHE = 'nur-offline';
 var OFFLINE_ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
-  './quran-meta.js', './quran-text.js', './hadith.js', './duas.js',
-  './uthmanic-hafs.woff2', './amiri-quran.woff2', './noto-sans-arabic.woff2',
-  './icon-192.png', './icon-512.png', './maskable-512.png',
-  './apple-touch-icon.png', './favicon-48.png'
+  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js',
+  './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
+  './icons/apple-touch-icon.png', './icons/favicon-48.png'
 ];
 function offlineInfo() {
   try { return JSON.parse(LS.get('q.offline') || 'null'); } catch (e) { return null; }
