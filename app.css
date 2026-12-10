@@ -287,6 +287,15 @@ html[data-theme="dark"] .seg button[aria-pressed="true"]{border:1px solid var(--
 .tf-src{font-size:.72rem;color:var(--muted);padding:10px 2px 4px;border-top:1px solid var(--line);margin-top:8px}
 .tf-acts{display:flex;gap:8px;margin-top:10px}
 .tf-acts button{flex:1;padding:11px;border-radius:12px;background:var(--accent-soft);color:var(--ink);font-size:.88rem}
+
+/* ===== صفحة التفسير الكاملة ===== */
+.tf-page{padding-bottom:130px}
+.tfp-head{display:flex;flex-direction:column;gap:2px;padding:4px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tfp-head b{font-size:1.02rem;color:var(--accent)}
+.tfp-head span{font-size:.78rem;color:var(--muted)}
+.tfp-body{line-height:2.05;color:var(--ink);padding:2px;overflow-wrap:break-word;word-wrap:break-word}
+.tfp-body p{margin:0 0 12px}
+.tfp-body br{content:''}
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{transform:translateY(100%)}}
 

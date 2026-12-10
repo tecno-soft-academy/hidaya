@@ -271,6 +271,15 @@ function render() {
     document.title = 'صفحة ' + ar(pn);
     return;
   }
+  if (parts[0] === 't') {
+    var ts = parseInt(parts[1], 10), ta = parseInt(parts[2], 10);
+    var ted = parseInt(parts[3], 10) || tafsirSel().id;
+    if (!(ts >= 1 && ts <= 114) || !(ta >= 1 && ta <= sura(ts).ayas)) { location.hash = '#/'; return; }
+    renderTabbar(null);
+    renderTafsirPage(app, ts, ta, ted);
+    document.title = 'التفسير · سورة ' + sura(ts).name + ' · آية ' + ta;
+    return;
+  }
   if (parts[0] === 'search') { renderTabbar(null); renderSearch(app); document.title = 'بحث'; return; }
   if (parts[0] === 'marks') { renderTabbar('marks'); renderMarks(app); document.title = 'المفضلة'; return; }
   if (parts[0] === 'settings') { renderTabbar('settings'); renderSettings(app); document.title = 'الإعدادات'; return; }
@@ -281,6 +290,11 @@ function render() {
   document.title = 'نور — القرآن الكريم';
 }
 window.addEventListener('hashchange', render);
+window.addEventListener('scroll', function () {
+  var m = (location.hash || '').match(/^#\/t\/(\d+)\/(\d+)\/(\d+)/);
+  if (!m) return;
+  LS.set('q.tfpos.' + m[1] + '.' + m[2] + '.' + m[3], Math.round(window.scrollY || 0));
+}, { passive: true });
 
 /* ---------- الرئيسية ---------- */
 function renderHome(app) {
@@ -733,7 +747,8 @@ function openTafsir(s, a, id) {
     + '<div class="tf-head"><b>' + esc(cur.name) + '</b><span>' + esc(cur.author) + '</span></div>'
     + '<div class="tf-body" id="tfbody"><div class="tf-load">جارٍ تحميل التفسير…</div></div>'
     + '<div class="tf-src">المصدر: ' + esc(cur.name) + ' — ' + esc(cur.author) + ' · quran.com</div>'
-    + '<div class="tf-acts"><button data-act="tfcopy">نسخ التفسير</button>'
+    + '<div class="tf-acts"><button data-act="tffull">فتح كامل</button>'
+    + '<button data-act="tfcopy">نسخ التفسير</button>'
     + '<button data-act="tfshare">مشاركة</button></div>');
   var sh = $('#sheet');
   var text = '';
@@ -743,6 +758,12 @@ function openTafsir(s, a, id) {
     b.innerHTML = '<div class="tf-load">جارٍ تحميل التفسير…</div>';
     loadTafsir(edId, s, a).then(function (t) {
       text = t;
+      if (t.length > 3000) {
+        tfFresh = true;
+        closeSheet();
+        location.hash = '#/t/' + s + '/' + a + '/' + edId;
+        return;
+      }
       var box = $('#tfbody');
       if (box) box.innerHTML = '<p>' + esc(t).replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>') + '</p>';
     }, function () {
@@ -771,9 +792,81 @@ function openTafsir(s, a, id) {
     }
     var b2 = e.target.closest('[data-act]');
     if (!b2) return;
-    if (b2.dataset.act !== 'tfcopy' && b2.dataset.act !== 'tfshare') return;
+    if (b2.dataset.act !== 'tfcopy' && b2.dataset.act !== 'tfshare' && b2.dataset.act !== 'tffull') return;
+    if (b2.dataset.act === 'tffull') {
+      tfFresh = true;
+      closeSheet();
+      location.hash = '#/t/' + s + '/' + a + '/' + (parseInt(S.tfs, 10) || 16);
+      return;
+    }
     var c3 = tafsirById(S.tfs);
     if (!text) { toast('التفسير لم يُحمَّل بعد'); return; }
+    var full = text + '\n\n[' + c3.name + ' — سورة ' + sura(s).name + ' · آية ' + a + ' · quran.com]';
+    if (b2.dataset.act === 'tfcopy') copyText(full); else shareText(full);
+  });
+}
+function tafsirFontPx() { return Math.round((parseInt(S.fs, 10) || 28) * 0.55 + 3); }
+var tfFresh = false;
+function renderTafsirPage(app, s, a, ed) {
+  var cur = tafsirById(ed);
+  var tabs = TAFSIRS.map(function (t) {
+    return '<button data-ed="' + t.id + '" aria-pressed="' + (t.id === ed ? 'true' : 'false') + '">' + t.short + '</button>';
+  }).join('');
+  app.innerHTML = '<header class="topbar solid">'
+    + '<button class="icon-btn" id="back" aria-label="رجوع">' + ICON.back + '</button>'
+    + '<div class="brand"><div class="brand-title">التفسير · سورة ' + esc(sura(s).name) + '</div>'
+    + '<div class="brand-sub">آية ' + ar(a) + ' · ' + esc(cur.name) + ' — ' + esc(cur.author) + '</div></div>'
+    + '<button class="icon-btn" id="aa" aria-label="إعدادات القراءة">' + ICON.aa + '</button>'
+    + '</header><main class="shell tf-page">'
+    + '<div class="seg tf-tabs">' + tabs + '</div>'
+    + '<div class="tfp-head"><b>' + esc(cur.name) + '</b><span>' + esc(cur.author) + '</span></div>'
+    + '<div class="tfp-body" id="tfpbody" style="font-size:' + tafsirFontPx() + 'px">'
+    + '<div class="tf-load">جارٍ تحميل التفسير…</div></div>'
+    + '<div class="tf-src">المصدر: ' + esc(cur.name) + ' — ' + esc(cur.author) + ' · quran.com</div>'
+    + '<div class="tf-acts"><button data-act="tfcopy">نسخ التفسير</button>'
+    + '<button data-act="tfshare">مشاركة</button></div>'
+    + '</main>';
+  fitHeader();
+  var text = '';
+  function paint(edId) {
+    var b = document.getElementById('tfpbody');
+    if (!b) return;
+    b.innerHTML = '<div class="tf-load">جارٍ تحميل التفسير…</div>';
+    loadTafsir(edId, s, a).then(function (t) {
+      text = t;
+      var box = document.getElementById('tfpbody');
+      if (!box) return;
+      box.innerHTML = '<p>' + esc(t).replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>') + '</p>';
+      if (tfFresh) { tfFresh = false; window.scrollTo(0, 0); }
+      else {
+        var y = parseInt(LS.get('q.tfpos.' + s + '.' + a + '.' + edId, 0), 10) || 0;
+        if (y > 0) window.scrollTo(0, y);
+      }
+    }, function () {
+      text = '';
+      var box = document.getElementById('tfpbody');
+      if (box) box.innerHTML = '<div class="tf-err">تعذّر تحميل التفسير — يحتاج إنترنت مرة واحدة لكل آية، وبعدها يبقى محفوظًا على جهازك.</div>';
+    });
+  }
+  paint(ed);
+  document.getElementById('back').addEventListener('click', function () {
+    if (history.length > 1) history.back(); else location.hash = '#/';
+  });
+  document.getElementById('aa').addEventListener('click', openReadSheet);
+  app.addEventListener('click', function (e) {
+    var ed2 = e.target.closest('[data-ed]');
+    if (ed2) {
+      var nid = parseInt(ed2.dataset.ed, 10);
+      S.tfs = nid; LS.set('q.tfs', nid);
+      tfFresh = true;
+      location.hash = '#/t/' + s + '/' + a + '/' + nid;
+      return;
+    }
+    var b2 = e.target.closest('[data-act]');
+    if (!b2) return;
+    if (b2.dataset.act !== 'tfcopy' && b2.dataset.act !== 'tfshare') return;
+    if (!text) { toast('التفسير لم يُحمَّل بعد'); return; }
+    var c3 = tafsirById(ed);
     var full = text + '\n\n[' + c3.name + ' — سورة ' + sura(s).name + ' · آية ' + a + ' · quran.com]';
     if (b2.dataset.act === 'tfcopy') copyText(full); else shareText(full);
   });
@@ -818,6 +911,8 @@ function openReadSheet() {
       S.fs = Math.max(20, Math.min(44, S.fs + parseInt(b.dataset.fs, 10)));
       LS.set('q.fs', S.fs); applyTheme();
       $('output', sh).textContent = ar(S.fs);
+      var tb = document.getElementById('tfpbody');
+      if (tb) tb.style.fontSize = tafsirFontPx() + 'px';
       return;
     }
     var act = e.target.closest('[data-act]');
