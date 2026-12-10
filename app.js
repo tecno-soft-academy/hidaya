@@ -577,7 +577,7 @@ function renderPage(app, n) {
     var vw = e.target.closest ? e.target.closest('.vw') : null;
     if (vw) {
       var key = vw.dataset.v;
-      openVerseSheet(parseInt(key.split(':')[0], 10), parseInt(key.split(':')[1], 10));
+      openTafsir(parseInt(key.split(':')[0], 10), parseInt(key.split(':')[1], 10), tafsirSel().id);
     }
   });
   mp.addEventListener('pointercancel', function () { clearTimeout(timer); });
@@ -642,7 +642,7 @@ function renderReader(app, s, a) {
     clearTimeout(timer);
     if (fired) return;
     var v = e.target.closest ? e.target.closest('.v') : null;
-    if (v) openVerseSheet(s, +v.dataset.a);
+    if (v) openTafsir(s, +v.dataset.a, tafsirSel().id);
   });
   vs.addEventListener('pointercancel', function () { clearTimeout(timer); });
   vs.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -759,9 +759,10 @@ function openTafsir(s, a, id) {
     + '<div class="tf-src">المصدر: ' + esc(cur.name) + ' — ' + esc(cur.author) + ' · quran.com</div>'
     + '<div class="tf-acts"><button data-act="tffull">فتح كامل</button>'
     + '<button data-act="tfcopy">نسخ التفسير</button>'
-    + '<button data-act="tfshare">مشاركة</button></div>');
+    + '<button data-act="tfshare">مشاركة</button></div>'
+    + '<div class="tf-acts"><button data-act="vopts">خيارات الآية · نسخ وتلاوة وعلامة</button></div>');
   var sh = $('#sheet');
-  var text = '';
+  var text = '', curEd = id;
   function paint(edId) {
     var b = $('#tfbody');
     if (!b) return;
@@ -779,16 +780,20 @@ function openTafsir(s, a, id) {
     }, function () {
       text = '';
       var box = $('#tfbody');
-      if (box) box.innerHTML = '<div class="tf-err">تعذّر تحميل التفسير — يحتاج إنترنت مرة واحدة لكل آية، وبعدها يبقى محفوظًا على جهازك.</div>';
+      if (box) box.innerHTML = '<div class="tf-err">تعذّر تحميل التفسير — يحتاج إنترنت مرة واحدة لكل آية، وبعدها يبقى محفوظًا على جهازك.<br><button data-act="tfretry" style="margin-top:10px;padding:9px 14px;border-radius:10px;background:var(--accent-soft);color:var(--ink)">إعادة المحاولة</button></div>';
     });
   }
   paint(id);
   var sbody = $('.sheet-body', sh);
   sbody.addEventListener('click', function (e) {
+    var vo = e.target.closest('[data-act="vopts"]');
+    if (vo) { openVerseSheet(s, a); return; }
+    var rt = e.target.closest('[data-act="tfretry"]');
+    if (rt) { paint(curEd); return; }
     var ed = e.target.closest('[data-ed]');
     if (ed) {
       var nid = parseInt(ed.dataset.ed, 10);
-      S.tfs = nid; LS.set('q.tfs', nid);
+      S.tfs = nid; LS.set('q.tfs', nid); curEd = nid;
       var c2 = tafsirById(nid);
       var head = $('.tf-head', sh);
       if (head) head.innerHTML = '<b>' + esc(c2.name) + '</b><span>' + esc(c2.author) + '</span>';
