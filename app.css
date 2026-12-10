@@ -407,7 +407,10 @@ html[data-theme="dark"] .dl-btn{color:#07120d}
 .mframe{border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));border-radius:10px;padding:12px 10px 8px;background:
   linear-gradient(var(--card),var(--card)) padding-box}
 .mlines{font-family:var(--quran);direction:rtl;text-align:center;color:var(--ink);overflow:hidden}
+.mlines .bsm{font-family:var(--quran)}
+.mlines .sn{font-family:var(--sans)}
 .mlines .ml{white-space:nowrap;overflow:hidden;text-overflow:clip;display:block}
+.mlines .mle{font-family:var(--quran)}
 .mlines .sn{display:inline-block;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
   border-radius:8px;padding:0 .6em;line-height:1.6}
 .mlines .bsm{color:var(--ink)}
