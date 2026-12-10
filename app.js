@@ -399,6 +399,34 @@ function fitPage() {
   box.style.lineHeight = '1.9';
   box.style.textAlign = 'center';
 }
+function fitHeader() {
+  var bar = document.querySelector('.topbar');
+  if (!bar) return;
+  var title = bar.querySelector('.brand-title');
+  var sub = bar.querySelector('.brand-sub');
+  if (title) {
+    title.style.whiteSpace = 'nowrap';
+    title.style.overflow = 'hidden';
+    title.style.textOverflow = '';
+    var tf = parseFloat(getComputedStyle(title).fontSize) || 17;
+    var tfs = tf, tg = 0;
+    title.style.fontSize = tfs + 'px';
+    while (title.scrollWidth > title.clientWidth + 1 && tfs > 11 && tg++ < 30) {
+      tfs -= 0.5;
+      title.style.fontSize = tfs + 'px';
+    }
+    if (title.scrollWidth > title.clientWidth + 1) title.style.textOverflow = 'ellipsis';
+  }
+  if (!sub) return;
+  sub.style.whiteSpace = 'nowrap';
+  var fs = 12;
+  sub.style.fontSize = fs + 'px';
+  var guard = 0;
+  while (sub.scrollWidth > sub.clientWidth + 1 && fs > 8 && guard++ < 24) {
+    fs -= 0.4;
+    sub.style.fontSize = fs + 'px';
+  }
+}
 function renderPage(app, n) {
   var pg = mushafPage(n);
   if (!pg) {
@@ -423,8 +451,8 @@ function renderPage(app, n) {
   }).join('');
   app.innerHTML = '<header class="topbar solid">'
     + '<button class="icon-btn" id="back" aria-label="رجوع">' + ICON.back + '</button>'
-    + '<div class="brand"><div class="brand-title">' + head + '</div>'
-    + '<div class="brand-sub">' + typeTxt + ' · الجزء ' + ar(jz) + ' · الحزب ' + ar(hz) + ' · صفحة ' + ar(n) + ' من ' + ar(604) + '</div></div>'
+    + '<div class="brand"><div class="brand-title">' + head + (typeTxt ? ' · ' + typeTxt : '') + '</div>'
+    + '<div class="brand-sub">الجزء ' + ar(jz) + ' · الحزب ' + ar(hz) + ' · صفحة ' + ar(n) + ' من ' + ar(604) + '</div></div>'
     + '<button class="icon-btn" id="aa" aria-label="إعدادات القراءة">' + ICON.aa + '</button>'
     + '</header><main class="shell">'
     + '<div class="mpage" id="mpage"><div class="mframe"><div class="mlines" id="mlines">' + lines + '</div></div>'
@@ -434,6 +462,7 @@ function renderPage(app, n) {
     + '<div class="mp-hint">اسحب لليمين أو الشمال للتنقل · اضغط آية للتفسير · اضغط مطولًا للاستماع</div>'
     + '</main>';
   fitPage();
+  fitHeader();
   document.getElementById('back').addEventListener('click', function () {
     if (history.length > 1) history.back(); else location.hash = '#/';
   });
