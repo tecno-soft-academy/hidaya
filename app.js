@@ -11,6 +11,27 @@ function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').
 function pad3(n) { return ('00' + n).slice(-3); }
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
+/* متى كانت آخر قراءة */
+function agoAr(ts) {
+  if (!ts) return '';
+  var d = Math.max(0, Date.now() - ts), m = Math.floor(d / 60000);
+  function u(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return few.replace('%', ar(n));
+    return many.replace('%', ar(n));
+  }
+  if (m < 1) return 'الآن';
+  if (m < 60) return 'منذ ' + u(m, 'دقيقة', 'دقيقتين', '% دقائق', '% دقيقة');
+  var h = Math.floor(m / 60);
+  if (h < 24) return 'منذ ' + u(h, 'ساعة', 'ساعتين', '% ساعات', '% ساعة');
+  var dd = Math.floor(h / 24);
+  if (dd < 30) return 'منذ ' + u(dd, 'يوم', 'يومين', '% أيام', '% يومًا');
+  var mo = Math.floor(dd / 30);
+  if (mo < 12) return 'منذ ' + u(mo, 'شهر', 'شهرين', '% أشهر', '% شهرًا');
+  return 'منذ ' + u(Math.floor(mo / 12), 'سنة', 'سنتين', '% سنوات', '% سنة');
+}
+
 /* ---------- التخزين المحلي ---------- */
 var LS = {
   get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -288,7 +309,7 @@ function render() {
   if (parts[0] === 'duas') { renderTabbar('duas'); renderDuas(app); document.title = 'أدعية'; return; }
   renderTabbar('home');
   renderHome(app);
-  document.title = 'نور — القرآن الكريم';
+  document.title = 'هداية — القرآن الكريم';
 }
 function fitAllHeaders() { try { fitHeader(); } catch (e) {} }
 var _render = render;
@@ -309,9 +330,12 @@ function renderHome(app) {
   var last = S.last;
   var cont = '';
   if (last) {
+    var lp = last.p || pageOf(flatIndex(last.s, last.a));
+    var lj = last.j || juzOf(flatIndex(last.s, last.a));
     cont = '<button class="cont" id="resume">'
-      + '<div class="cont-label">آخر موضع · الجزء ' + ar(last.j || juzOf(flatIndex(last.s, last.a))) + ' · صفحة ' + ar(last.p || pageOf(flatIndex(last.s, last.a))) + '</div>'
+      + '<div class="cont-label">آخر قراءة' + (last.ts ? ' · ' + agoAr(last.ts) : '') + '</div>'
       + '<div class="cont-title">سورة ' + esc(sura(last.s).name) + ' · آية ' + ar(last.a) + '</div>'
+      + '<div class="cont-sub">الجزء ' + ar(lj) + ' · صفحة ' + ar(lp) + '</div>'
       + '<div class="cont-cta">كمّل من حيث وقفت' + ICON.next + '</div>'
       + '</button>';
   } else {
@@ -322,7 +346,7 @@ function renderHome(app) {
       + '</button>';
   }
   var html = '<header class="topbar">'
-    + '<div class="brand"><div class="brand-title">نور</div>'
+    + '<div class="brand"><div class="brand-title">هداية</div>'
     + '<div class="brand-sub">القرآن الكريم · ١١٤ سورة · ٦٢٣٦ آية</div></div>'
     + '<button class="icon-btn" id="gosearch" aria-label="بحث">' + ICON.search + '</button>'
     + '</header><main class="shell">' + cont
@@ -331,7 +355,10 @@ function renderHome(app) {
     + '</div><div id="list"></div><div class="foot">إعداد وتطوير: د. عمرو الغفاري</div></main>';
   app.innerHTML = html;
   $('#gosearch').addEventListener('click', function () { location.hash = '#/search'; });
-  var r = $('#resume'); if (r) r.addEventListener('click', function () { location.hash = '#/s/' + last.s + '/' + last.a; });
+  var r = $('#resume'); if (r) r.addEventListener('click', function () {
+    var lp2 = last.p || pageOf(flatIndex(last.s, last.a));
+    location.hash = lp2 ? '#/p/' + lp2 : '#/s/' + last.s + '/' + last.a;
+  });
   var st = $('#start'); if (st) st.addEventListener('click', function () { location.hash = '#/p/' + (parseInt(LS.get('q.lastp'), 10) || 1); });
   Array.prototype.forEach.call(app.querySelectorAll('.tabs button'), function (b) {
     b.addEventListener('click', function () { S.tab = b.dataset.t; LS.set('q.tab', S.tab); paintTab(); drawList(); });
@@ -493,6 +520,7 @@ function renderPage(app, n) {
   }
   LS.set('q.lastp', n);
   var firstKey = pg.v[0][0], lastKey = pg.v[pg.v.length - 1][0];
+  saveLast(parseInt(firstKey.split(':')[0], 10), parseInt(firstKey.split(':')[1], 10), n);
   var s1 = parseInt(firstKey.split(':')[0], 10), a1 = parseInt(firstKey.split(':')[1], 10);
   var s2 = parseInt(lastKey.split(':')[0], 10);
   var head = s1 === s2 ? 'سورة ' + esc(sura(s1).name) : 'سورة ' + esc(sura(s1).name) + ' — ' + esc(sura(s2).name);
@@ -667,10 +695,10 @@ function renderReader(app, s, a) {
   trackScroll(s);
 }
 
-function saveLast(s, a) {
+function saveLast(s, a, page) {
   var fi = flatIndex(s, a);
-  var rec = { s: s, a: a, j: juzOf(fi), p: pageOf(fi), ts: Date.now() };
-  if (S.last && S.last.s === s && S.last.a === a) return;
+  var rec = { s: s, a: a, j: juzOf(fi), p: page || pageOf(fi), ts: Date.now() };
+  if (S.last && S.last.s === s && S.last.a === a && S.last.p === rec.p) { S.last.ts = rec.ts; LS.set('q.last', S.last); return; }
   S.last = rec;
   LS.set('q.last', rec);
 }
@@ -1351,7 +1379,7 @@ function showInstall() {
   if (!el) return;
   var ios = isIOS() && !installEvent;
   el.innerHTML = '<div class="ins-ico">' + ICON.book + '</div>'
-    + '<div class="ins-txt"><b>ثبّت نور على جهازك</b>'
+    + '<div class="ins-txt"><b>ثبّت هداية على جهازك</b>'
     + '<span>' + (ios ? 'اضغط زر المشاركة في سفاري ثم «إضافة إلى الشاشة الرئيسية»' : 'يفتح كتطبيق مستقل ويشتغل أوفلاين') + '</span></div>'
     + (ios ? '<div class="ins-share">' + ICON.share + '</div>' : '<button class="ins-btn" id="ins-go">تثبيت</button>')
     + '<button class="ins-x" id="ins-x" aria-label="إغلاق">' + ICON.close + '</button>';

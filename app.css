@@ -112,7 +112,9 @@ html[data-theme="dark"] .cont{color:#07110d;background:linear-gradient(135deg,va
   border:1px solid rgba(255,255,255,.22);
 }
 .cont-label{font-size:.75rem;opacity:.82;letter-spacing:.02em}
-.cont-title{font-family:var(--quran);font-size:1.22rem;margin-top:4px;line-height:1.5}
+html[data-theme="dark"] .cont{background:linear-gradient(135deg,#14523c 0%,#0b3327 100%);box-shadow:none}
+.cont-title{font-family:var(--sans);font-weight:600;font-size:1.1rem;margin-top:4px;line-height:1.6}
+.cont-sub{font-size:.78rem;opacity:.8;margin-top:2px}
 .cont-cta{font-size:.85rem;margin-top:8px;font-weight:600;display:inline-flex;align-items:center;gap:6px;opacity:.95}
 .cont-cta svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 

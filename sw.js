@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'nur-v15';
+var V = 'hidaya-v1';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
@@ -22,13 +22,15 @@ self.addEventListener('activate', function (e) {
     return Promise.all(keys.filter(function (k) { return k !== V && k !== 'nur-offline'; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
-var SHELL = ['/nur/', '/nur/index.html', '/nur/app.js', '/nur/app.css', '/nur/sw.js', '/nur/manifest.webmanifest'];
+var SCOPE = self.registration.scope;
+var SHELL = ['./', './index.html', './app.js', './app.css', './sw.js', './manifest.webmanifest'].map(function (x) { return new URL(x, SCOPE).pathname; });
+var SHELL_ROOT = new URL('./', SCOPE).pathname;
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return; /* الصوت وغيره: شبكة فقط */
-  if (SHELL.indexOf(url.pathname) >= 0 || url.pathname === '/nur') {
+  if (SHELL.indexOf(url.pathname) >= 0 || url.pathname === SHELL_ROOT || url.pathname === SHELL_ROOT.replace(/\/$/, '')) {
     /* ملفات التطبيق: الشبكة أولًا حتى لا تبقى نسخة قديمة، والكاش عند انقطاع الشبكة */
     e.respondWith(fetch(new Request(req, { cache: 'reload' })).then(function (res) {
       var copy = res.clone();
