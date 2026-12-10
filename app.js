@@ -588,7 +588,7 @@ function renderReader(app, s, a) {
     var head2 = cut > 0 ? esc(txt.slice(0, cut)) + ' ' : '';
     var tail = cut > 0 ? esc(txt.slice(cut + 1)) : esc(txt);
     buf.push('<span class="v" id="a' + i + '" data-a="' + i + '">' + head2
-      + '<span class="tail">' + tail + '<span class="aya">۝' + ar(i) + '</span></span></span> ');
+      + '<span class="tail">' + tail + '<span class="aya">' + ar(i) + '</span></span></span> ');
   }
   body += buf.join('') + '</div>';
   body += '<div class="sura-end"><p>تمت سورة ' + esc(su.name) + ' · ' + ar(su.ayas) + ' آية</p><div class="sura-nav">'
@@ -1051,6 +1051,7 @@ var OFFLINE_ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
+  './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-48.png'
 ];
