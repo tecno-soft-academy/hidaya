@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v19';
+var APP_VER = 'hidaya-v20';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1653,7 +1653,7 @@ function showInstall() {
   if (isStandalone() || LS.get('q.installed') || installDismissed()) return;
   var el = document.getElementById('install');
   if (!el) return;
-  var webview = androidWebView();
+  var webview = androidWebView() || (/Android/i.test(navigator.userAgent || '') && !installEvent);
   var ios = isIOS() && !installEvent;
   el.innerHTML = '<div class="ins-ico">' + ICON.book + '</div>'
     + '<div class="ins-txt"><b>ثبّت هداية على جهازك</b>'
@@ -1693,8 +1693,16 @@ buildPlayer();
 render();
 setTimeout(showInstall, 1200);
 if ('serviceWorker' in navigator) {
+  var swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (swReloaded) return;
+    swReloaded = true;
+    location.reload();
+  });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      try { reg.update(); } catch (e) {}
+    })['catch'](function () {});
   });
 }
 })();
