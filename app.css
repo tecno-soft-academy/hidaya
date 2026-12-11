@@ -410,7 +410,7 @@ body.has-player.no-tabs #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 100
 #out{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 120px)}
 #out .hcard:last-child{margin-bottom:0}
 .hcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow)}
-.hcard-text{font-family:var(--ui);font-size:17px;line-height:1.95;font-weight:400;text-align:right;letter-spacing:0;word-spacing:0}
+.hcard-text{font-family:'Noto Sans Arabic',system-ui,'Segoe UI',Tahoma,Arial,sans-serif;font-size:18px;line-height:1.9;font-weight:400;text-align:right;letter-spacing:0;word-spacing:0}
 .hcard-text b,.hcard-text strong{font-weight:700}
 .hcard-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .hcard-src{font-size:.78rem;color:var(--accent);font-weight:600;line-height:1.6}
@@ -538,7 +538,7 @@ html[data-theme="dark"]{
 #tabbar a:nth-child(5) svg{animation-delay:.12s}
 #tabbar a[aria-current="page"]{color:var(--ic)}
 #tabbar a[aria-current="page"] svg{opacity:1;transform:scale(1.1);animation:tabPop .2s ease-out both}
-@keyframes icIn{from{opacity:0;transform:translateY(4px) scale(.92)}to{opacity:.62;transform:none}}
+@keyframes icIn{from{opacity:0;transform:translateY(4px) scale(.92)}to{opacity:.92;transform:none}}
 @keyframes tabPop{0%{transform:scale(1);opacity:.8}55%{transform:scale(1.17);opacity:1}100%{transform:scale(1.1);opacity:1}}
 /* أزرار الكروت والشيت */
 .hcard-acts [data-copy] svg,.sheet-act[data-act="copy"] svg{stroke:var(--ic-dua)}
@@ -554,7 +554,7 @@ html[data-theme="dark"]{
 .hcard-acts button,.icon-btn,.mark-del{transition:background .18s ease,transform .18s ease}
 .hcard-acts button:active,.icon-btn:active,.mark-del:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){
-  #tabbar a svg{animation:none!important;transition:none!important;opacity:.62}
+  #tabbar a svg{animation:none!important;transition:none!important;opacity:.92}
   #tabbar a[aria-current="page"] svg{animation:none!important;transform:none;opacity:1}
 }
 
@@ -603,3 +603,25 @@ html[data-theme="dark"] .ins-btn-big{color:#07110d}
   user-select:text;-webkit-user-select:text}
 .diag-btns{display:flex;gap:6px;flex:none}
 .diag-note{font-size:.7rem;line-height:1.5;color:var(--muted);padding:0 14px 14px}
+
+/* ===== وضوح شريط التبويبات ===== */
+:root{
+  --tab-idle:#4f5952;
+  --ic-mushaf:#1f6b4f; --ic-hadith:#8a5f14; --ic-dua:#25706f;
+  --ic-mark:#6b4f96; --ic-set:#3f5f7d;
+}
+html[data-theme="dark"]{ --tab-idle:#b9c4be; }
+#tabbar{ background:color-mix(in srgb,var(--bg) 97%,transparent); }
+#tabbar a{
+  position:relative; color:var(--tab-idle);
+  font-size:.7rem; font-weight:600;
+}
+#tabbar a svg{ opacity:.92; stroke-width:1.7; }
+#tabbar a[aria-current="page"]{ color:var(--ic,var(--ink)); }
+#tabbar a[aria-current="page"] span{ font-weight:700; }
+#tabbar a[aria-current="page"] svg{ opacity:1; }
+#tabbar a[aria-current="page"]::after{
+  content:''; position:absolute; top:4px; left:50%; transform:translateX(-50%);
+  width:22px; height:3px; border-radius:4px;
+  background:var(--ic,var(--accent));
+}
