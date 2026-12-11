@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v28';
+var APP_VER = 'hidaya-v30';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1455,8 +1455,8 @@ var OFFLINE_ASSETS = [
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
-  './icons/2-hidaya6-192.png', './icons/1-hidaya6-512.png', './icons/3-hidaya6-maskable-512.png',
-  './icons/4-hidaya6-apple-touch-icon.png', './icons/5-hidaya6-favicon-48.png'
+  './icons/2-hidaya7-192.png', './icons/1-hidaya7-512.png', './icons/3-hidaya7-maskable-512.png',
+  './icons/4-hidaya7-apple-touch-icon.png', './icons/5-hidaya7-favicon-48.png', './icons/6-hidaya7-favicon-32.png'
 ];
 (function () {
   for (var i = 1; i <= 604; i++) OFFLINE_ASSETS.push('./fonts/qcf/p' + i + '.woff2');
@@ -1895,16 +1895,36 @@ buildPlayer();
 render();
 setTimeout(showInstall, 1200);
 if ('serviceWorker' in navigator) {
-  var swReloaded = false;
+  var swReloaded = false, swPending = false, swReg = null;
+  function checkUpdate() {
+    if (!swReg) return;
+    try { swReg.update(); } catch (e) {}
+  }
+  function reloadForUpdate() {
+    /* لو التلاوة شغالة، استنى لحظة هادية: التطبيق في الخلفية أو الآية خلصت */
+    if (player.active && player.el && !player.el.paused) { swPending = true; return; }
+    location.reload();
+  }
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (swReloaded) return;
     swReloaded = true;
-    location.reload();
+    reloadForUpdate();
   });
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
-      try { reg.update(); } catch (e) {}
+      swReg = reg;
+      checkUpdate();
+      setInterval(checkUpdate, 15 * 60 * 1000);
     })['catch'](function () {});
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') { checkUpdate(); return; }
+    if (swPending) { swPending = false; location.reload(); }
+  });
+  window.addEventListener('online', checkUpdate);
+  window.addEventListener('focus', checkUpdate);
+  player.el.addEventListener('ended', function () {
+    if (swPending) { swPending = false; setTimeout(function () { location.reload(); }, 900); }
   });
 }
 })();
