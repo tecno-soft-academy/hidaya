@@ -249,6 +249,9 @@ html[data-theme="dark"] .seg button[aria-pressed="true"]{border:1px solid var(--
 .about-row:last-child{border-bottom:0}
 .about-k{color:var(--muted);flex:none}
 .about-v{color:var(--ink);text-align:left;direction:rtl}
+.about-ver{font-family:var(--ui);font-weight:700;font-size:.86rem;color:var(--accent);
+  background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;
+  padding:7px 12px;margin-top:10px;display:inline-block;direction:ltr;letter-spacing:.2px}
 .about-note{margin-top:12px;font-size:.78rem;color:var(--muted)}
 .foot{text-align:center;font-size:.74rem;color:var(--muted);opacity:.85;padding:26px 0 10px}
 .danger{color:#c0563f;font-size:.9rem}

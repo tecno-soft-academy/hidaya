@@ -9,7 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
-var APP_VER = 'hidaya-v8';
+var APP_VER = 'hidaya-v9';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1308,8 +1308,9 @@ function renderSettings(app) {
     + offlineCard()
     + '<div class="card"><div class="about" id="about"><b>عن التطبيق</b>'
     + '<div class="about-credit">إعداد وتطوير: د. عمرو الغفاري</div>'
+    + '<div class="about-ver">التحديث: ' + APP_VER + '</div>'
     + '<div class="about-rows">'
-    + aboutRow('الإصدار', '١.٠')
+    + aboutRow('الإصدار', '١.٠ (' + APP_VER + ')')
     + aboutRow('النص القرآني', 'QPC Hafs — مصحف المدينة، مجمع الملك فهد لطباعة المصحف الشريف')
     + aboutRow('الخط', 'KFGQPC Uthmanic Script HAFS')
     + aboutRow('الصوت', 'everyayah.com — تلاوة آية بآية (يحتاج إنترنت)')
