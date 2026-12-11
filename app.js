@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v20';
+var APP_VER = 'hidaya-v21';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -80,7 +80,16 @@ var RECITERS = [
   { id: 'husary', name: 'محمود خليل الحصري', dir: 'Husary_128kbps' }
 ];
 function reciter() { for (var i = 0; i < RECITERS.length; i++) if (RECITERS[i].id === S.reciter) return RECITERS[i]; return RECITERS[0]; }
-function audioUrl(s, a) { return 'https://everyayah.com/data/' + reciter().dir + '/' + pad3(s) + pad3(a) + '.mp3'; }
+var CDN_DIR = { alafasy: 'ar.alafasy', basit: 'ar.abdulbasitmurattal', minshawi: 'ar.minshawi', husary: 'ar.husary' };
+var CDN_BIT = { alafasy: '128', basit: '192', minshawi: '128', husary: '128' };
+function audioUrl(s, a) {
+  var r = reciter();
+  return 'https://cdn.islamic.network/quran/audio/' + (CDN_BIT[r.id] || '128') + '/' + (CDN_DIR[r.id] || CDN_DIR.alafasy)
+    + '/' + (flatIndex(s, a) + 1) + '.mp3';
+}
+function audioUrl2(s, a) {
+  return 'https://everyayah.com/data/' + reciter().dir + '/' + pad3(s) + pad3(a) + '.mp3';
+}
 
 /* ---------- فهارس ---------- */
 var STARTS = M.suras.map(function (s) { return s.start; });
@@ -151,20 +160,52 @@ player.el.addEventListener('loadedmetadata', paintPlayer);
 player.el.addEventListener('play', function () { player.playing = true; paintPlayer(); });
 player.el.addEventListener('pause', function () { player.playing = false; paintPlayer(); });
 player.el.addEventListener('ended', function () { if (player.playing) nextAyah(); });
-player.el.addEventListener('error', function () { if (player.active) { toast('تعذّر تحميل الصوت، جرّب قارئًا آخر'); stopAudio(true); } });
+player.el.addEventListener('error', function () { if (player.active) tryFallback(); });
 
 function playAyah(s, a, autoplay) {
   player.s = s; player.a = a; player.active = true;
+  player.tried2 = false;
+  player.el.muted = false;
+  try { player.el.volume = 1; } catch (e) {}
   player.el.src = audioUrl(s, a);
+  player.el.load();
   if (autoplay !== false) {
     var pr = player.el.play();
     if (pr && pr.catch) pr.catch(function (err) {
       player.playing = false; paintPlayer();
-      if (!err || err.name !== 'NotAllowedError') toast('تعذّر تشغيل الصوت');
+      if (!err || err.name !== 'NotAllowedError') { tryFallback(); }
     });
   }
+  watchSound();
   highlightVerse(s, a, true);
   paintPlayer();
+}
+var soundTimer = null;
+function watchSound() {
+  clearTimeout(soundTimer);
+  soundTimer = setTimeout(function () {
+    if (!player.active) return;
+    if (player.el.paused) return;
+    if (player.el.currentTime > 0.05) return;
+    tryFallback();
+  }, 2600);
+}
+function tryFallback() {
+  if (!player.active) return;
+  if (!player.tried2) {
+    player.tried2 = true;
+    player.el.src = audioUrl2(player.s, player.a);
+    player.el.load();
+    var pr = player.el.play();
+    if (pr && pr.catch) pr.catch(function () { audioFailed(); });
+    watchSound();
+    return;
+  }
+  audioFailed();
+}
+function audioFailed() {
+  toast('الصوت مش راضي يشتغل — جرّب قارئًا آخر من الإعدادات');
+  stopAudio(true);
 }
 function nextAyah() {
   if (!player.s) return;
