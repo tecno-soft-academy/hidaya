@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v30';
+var APP_VER = 'hidaya-v31';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
