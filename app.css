@@ -506,7 +506,7 @@ body.has-player .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,
 .fab-mark.on{background:var(--accent);color:#fff;border-color:transparent}
 .fab-mark:active{transform:scale(.97)}
 .vw.hl{background:var(--accent-soft);border-radius:8px;box-shadow:0 0 0 3px var(--accent-soft)}
-.mlines{-webkit-text-stroke:0.45px currentColor;paint-order:stroke fill}
+.mlines{-webkit-text-stroke:0.55px currentColor;paint-order:stroke fill}
 .mp-hint{text-align:center;font-size:.72rem;color:var(--muted);padding:0 10px 18px;line-height:1.9}
 .verses .tail{white-space:nowrap}
 
@@ -554,3 +554,15 @@ html[data-theme="dark"]{
   #tabbar a svg{animation:none!important;transition:none!important;opacity:.62}
   #tabbar a[aria-current="page"] svg{animation:none!important;transform:none;opacity:1}
 }
+
+/* ---------- تخنين الخط في كل التطبيق ---------- */
+body{font-weight:500}
+.brand-title{font-weight:800}
+.brand-sub{font-weight:600}
+.row-name,.set-t,.cont-title,.mark-top b,.sheet-title,.empty div,.tabs button{font-weight:700}
+.row-sub,.set-s,.cont-sub,.cont-label,.about-note,.mark-date{font-weight:600}
+.row-end,.mpm,.mpm-d,.pgchip,.fab-mark span,.toast{font-weight:700}
+button,.sheet-act,.set,.chip,.searchbar input{font-weight:600}
+.about-credit{font-weight:700}
+.verses{-webkit-text-stroke:0.3px currentColor;paint-order:stroke fill}
+.sura-end p{font-weight:700}
