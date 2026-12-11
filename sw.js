@@ -1,7 +1,7 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v31';
+var V = 'hidaya-v32';
 var ASSETS = [
-  './', './index.html', './app.css', './app.js', './manifest.webmanifest',
+  './', './index.html', './app.css', './app.js', './counter.js', './stats.html', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js', './data/markers.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
@@ -25,7 +25,7 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 var SCOPE = self.registration.scope;
-var SHELL = ['./', './index.html', './app.js', './app.css', './sw.js', './manifest.webmanifest'].map(function (x) { return new URL(x, SCOPE).pathname; });
+var SHELL = ['./', './index.html', './app.js', './counter.js', './stats.html', './app.css', './sw.js', './manifest.webmanifest'].map(function (x) { return new URL(x, SCOPE).pathname; });
 var SHELL_ROOT = new URL('./', SCOPE).pathname;
 self.addEventListener('fetch', function (e) {
   var req = e.request;
