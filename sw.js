@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v17';
+var V = 'hidaya-v18';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js', './data/markers.js',
