@@ -469,6 +469,14 @@ html[data-theme="dark"] .dl-btn{color:#07120d}
   background:var(--card);border:1px solid var(--line);font-size:.9rem;color:var(--ink)}
 .mp-nav button[disabled]{opacity:.4}
 .mp-nav button svg{width:18px;height:18px}
+.fab-mark{position:fixed;left:14px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 12px);
+  z-index:60;display:inline-flex;align-items:center;gap:7px;padding:11px 15px;border-radius:999px;
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
+  font-size:.85rem;font-weight:600;color:var(--accent);transition:background .18s,color .18s}
+.fab-mark svg{width:17px;height:17px;fill:currentColor;stroke:none}
+.fab-mark.on{background:var(--accent);color:#fff;border-color:transparent}
+.fab-mark:active{transform:scale(.97)}
+.vw.hl{background:var(--accent-soft);border-radius:8px;box-shadow:0 0 0 3px var(--accent-soft)}
 .mp-hint{text-align:center;font-size:.72rem;color:var(--muted);padding:0 10px 18px;line-height:1.9}
 .verses .tail{white-space:nowrap}
 

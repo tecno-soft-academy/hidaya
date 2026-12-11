@@ -9,6 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
+var APP_VER = 'hidaya-v3';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -542,7 +543,8 @@ function renderPage(app, n) {
     + '<div class="mp-nav"><button id="pprev">' + ICON.next + ' السابقة</button>'
     + '<button id="pnext">التالية ' + ICON.back + '</button></div>'
     + '<div class="mp-hint">اسحب لليمين أو الشمال للتنقل · اضغط آية للتفسير · اضغط مطولًا للاستماع</div>'
-    + '</main>';
+    + '</main>'
+    + '<button id="pmark" class="fab-mark" aria-pressed="false">' + ICON.mark + '<span>علّم هنا</span></button>';
   fitHeader();
   var mbox = document.getElementById('mlines');
   mbox.style.visibility = 'hidden';
@@ -576,6 +578,27 @@ function renderPage(app, n) {
   next.addEventListener('click', function () { go(n + 1); });
   prev.disabled = n <= 1;
   next.disabled = n >= 604;
+  var mkBtn = document.getElementById('pmark');
+  function isMarked() { return S.marks.some(function (m) { return m.s === s1 && m.a === a1; }); }
+  function paintMark() {
+    var on = isMarked();
+    mkBtn.classList.toggle('on', on);
+    mkBtn.querySelector('span').textContent = on ? 'مُعلَّم · إزالة' : 'علّم هنا';
+    mkBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  paintMark();
+  mkBtn.addEventListener('click', function () {
+    if (isMarked()) {
+      removeMark(s1, a1); toast('أُزيلت العلامة');
+    } else {
+      S.marks.unshift({ id: Date.now(), s: s1, a: a1, p: n, name: 'سورة ' + sura(s1).name + ' · آية ' + ar(a1), ts: Date.now() });
+      LS.set('q.marks', S.marks);
+      toast('عُلِّم: سورة ' + sura(s1).name + ' · آية ' + ar(a1));
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+    paintMark();
+  });
+  hlJump(n);
   var mp = document.getElementById('mpage');
   var sx = 0, sy = 0, swiping = false, timer = null, fired = false;
   mp.addEventListener('pointerdown', function (e) {
@@ -594,21 +617,24 @@ function renderPage(app, n) {
   mp.addEventListener('pointermove', function (e) {
     if (Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) { clearTimeout(timer); swiping = false; }
   });
+  var swipeAt = 0;
   mp.addEventListener('pointerup', function (e) {
     clearTimeout(timer);
-    if (fired) { fired = false; return; }
+    if (fired) { fired = false; swipeAt = Date.now() + 700; return; }
     var dx = e.clientX - sx;
     if (swiping && Math.abs(dx) > 45 && Math.abs(e.clientY - sy) < 60) {
+      swipeAt = Date.now() + 700;
       go(dx > 0 ? n - 1 : n + 1);
-      return;
-    }
-    var vw = e.target.closest ? e.target.closest('.vw') : null;
-    if (vw) {
-      var key = vw.dataset.v;
-      openTafsir(parseInt(key.split(':')[0], 10), parseInt(key.split(':')[1], 10), tafsirSel().id);
     }
   });
   mp.addEventListener('pointercancel', function () { clearTimeout(timer); });
+  mp.addEventListener('click', function (e) {
+    if (Date.now() < swipeAt) return;
+    var vw = e.target.closest ? e.target.closest('.vw') : null;
+    if (!vw) return;
+    var key = vw.dataset.v;
+    openTafsir(parseInt(key.split(':')[0], 10), parseInt(key.split(':')[1], 10), tafsirSel().id);
+  });
   mp.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 }
 
@@ -666,13 +692,16 @@ function renderReader(app, s, a) {
   vs.addEventListener('pointermove', function (e) {
     if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) clearTimeout(timer);
   });
-  vs.addEventListener('pointerup', function (e) {
+  vs.addEventListener('pointerup', function () {
     clearTimeout(timer);
-    if (fired) return;
+    if (fired) { fired = false; window.__vsSuppress = Date.now() + 700; }
+  });
+  vs.addEventListener('pointercancel', function () { clearTimeout(timer); });
+  vs.addEventListener('click', function (e) {
+    if (window.__vsSuppress && Date.now() < window.__vsSuppress) return;
     var v = e.target.closest ? e.target.closest('.v') : null;
     if (v) openTafsir(s, +v.dataset.a, tafsirSel().id);
   });
-  vs.addEventListener('pointercancel', function () { clearTimeout(timer); });
   vs.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   if (a) {
@@ -695,6 +724,19 @@ function renderReader(app, s, a) {
   trackScroll(s);
 }
 
+function hlJump(n) {
+  var j = window.__jump;
+  if (!j || j.p !== n) return;
+  window.__jump = null;
+  setTimeout(function () {
+    var box = document.getElementById('mlines');
+    if (!box) return;
+    var ws = box.querySelectorAll('.vw[data-v="' + j.s + ':' + j.a + '"]');
+    if (!ws.length) return;
+    Array.prototype.forEach.call(ws, function (x) { x.classList.add('hl'); });
+    setTimeout(function () { Array.prototype.forEach.call(ws, function (x) { x.classList.remove('hl'); }); }, 3000);
+  }, 700);
+}
 function saveLast(s, a, page) {
   var fi = flatIndex(s, a);
   var rec = { s: s, a: a, j: juzOf(fi), p: page || pageOf(fi), ts: Date.now() };
@@ -764,7 +806,10 @@ function loadTafsir(id, s, a) {
   var cached = LS.get(key, null);
   if (cached) return Promise.resolve(cached);
   var url = 'https://api.quran.com/api/v4/tafsirs/' + id + '/by_ayah/' + s + ':' + a;
-  return fetch(url, { cache: 'force-cache' }).then(function (r) {
+  var ctl = window.AbortController ? new AbortController() : null;
+  var killer = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+  return fetch(url, ctl ? { cache: 'force-cache', signal: ctl.signal } : { cache: 'force-cache' }).then(function (r) {
+    clearTimeout(killer);
     if (!r.ok) throw new Error('http ' + r.status);
     return r.json();
   }).then(function (j) {
@@ -915,7 +960,7 @@ function renderTafsirPage(app, s, a, ed) {
   });
 }
 function askMarkName(s, a) {
-  var def = 'سورة ' + sura(s).name + ' · آية ' + a;
+  var def = 'سورة ' + sura(s).name + ' · آية ' + ar(a);
   openSheet('<div class="sheet-grip"></div>'
     + '<div class="sheet-title">اسم العلامة المرجعية</div>'
     + '<input class="sheet-input" id="mk-name" value="' + esc(def) + '" autocomplete="off">'
@@ -946,7 +991,8 @@ function openReadSheet() {
     + '<output>' + ar(S.fs) + '</output>'
     + '<button data-fs="2" aria-label="أكبر">+</button></div>'
     + '<div class="sheet-act" data-act="theme">' + ICON.sun + ' تبديل الوضع الليلي</div>'
-    + '<div class="sheet-act" data-act="settings">' + ICON.sliders + ' كل الإعدادات</div>');
+    + '<div class="sheet-act" data-act="settings">' + ICON.sliders + ' كل الإعدادات</div>'
+    + '<div style="text-align:center;font-size:.72rem;color:var(--muted);padding:10px 0 2px">هداية · نسخة ' + APP_VER + '</div>');
   var sh = $('#sheet');
   sh.addEventListener('click', function (e) {
     var b = e.target.closest('[data-fs]');
@@ -1061,13 +1107,14 @@ function renderMarks(app) {
   var body;
   if (!S.marks.length) {
     body = '<div class="empty">' + ICON.mark + '<div>لا توجد علامات مرجعية بعد</div>'
-      + '<div style="font-size:.82rem;margin-top:8px;line-height:1.8">اضغط على أي آية أثناء القراءة<br>ثم «إضافة علامة مرجعية»</div></div>';
+      + '<div style="font-size:.82rem;margin-top:8px;line-height:1.8">اضغط زر «علّم هنا» تحت صفحة المصحف<br>أو «خيارات الآية» ثم «إضافة علامة مرجعية»</div></div>';
   } else {
     body = S.marks.map(function (m) {
       var t = verseText(m.s, m.a) || '';
       if (t.length > 150) t = t.slice(0, 150) + '…';
-      return '<div class="mark"><button class="mark-open" data-href="#/s/' + m.s + '/' + m.a + '">'
-        + '<div class="mark-top"><b>' + esc(m.name) + '</b><span>سورة ' + esc(sura(m.s).name) + ' · ' + ar(m.a) + '</span></div>'
+      var mp = m.p || pageOf(flatIndex(m.s, m.a));
+      return '<div class="mark"><button class="mark-open" data-href="#/p/' + mp + '" data-j="' + m.s + ':' + m.a + '" data-p="' + mp + '">'
+        + '<div class="mark-top"><b>' + esc(m.name) + '</b><span>صفحة ' + ar(mp) + ' · الجزء ' + ar(juzOf(flatIndex(m.s, m.a))) + '</span></div>'
         + '<div class="mark-txt">' + esc(t) + '</div></button>'
         + '<button class="mark-del" data-del="' + m.id + '" aria-label="حذف">' + ICON.trash + '</button></div>';
     }).join('');
@@ -1076,7 +1123,13 @@ function renderMarks(app) {
     + '<div class="brand-sub">' + ar(S.marks.length) + ' علامة مرجعية</div></div></header>'
     + '<main class="shell">' + body + '</main>';
   Array.prototype.forEach.call(app.querySelectorAll('[data-href]'), function (b) {
-    b.addEventListener('click', function () { location.hash = b.dataset.href; });
+    b.addEventListener('click', function () {
+      if (b.dataset.j) {
+        var jp = b.dataset.j.split(':');
+        window.__jump = { s: parseInt(jp[0], 10), a: parseInt(jp[1], 10), p: parseInt(b.dataset.p, 10) };
+      }
+      location.hash = b.dataset.href;
+    });
   });
   Array.prototype.forEach.call(app.querySelectorAll('[data-del]'), function (b) {
     b.addEventListener('click', function () {
