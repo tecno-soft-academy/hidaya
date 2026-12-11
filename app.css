@@ -95,6 +95,11 @@ h1,h2,h3,p{margin:0}
   color:var(--ink);border:1px solid transparent;flex:none;
   transition:background .15s,border-color .15s;
 }
+/* سهم الرجوع: لون مميز وواضح في كل الشاشات */
+#back{color:#fff;background:var(--accent);border-color:transparent;
+  box-shadow:0 2px 10px -4px color-mix(in srgb,var(--accent) 60%,transparent)}
+#back:hover{background:var(--accent);opacity:.92}
+#back svg{stroke:#fff;stroke-width:2}
 .icon-btn:hover{background:var(--accent-soft)}
 .icon-btn:active{transform:scale(.96)}
 .icon-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -179,6 +184,12 @@ html[data-theme="dark"] .row-name{color:#f3f4f6}
   font-size:.82em;padding:0 .12em;margin:0 .06em;
   vertical-align:baseline;white-space:nowrap;
 }
+.pgbar{display:flex;justify-content:center;padding:2px 0 10px}
+.pgchip{display:inline-flex;align-items:center;gap:7px;font-family:var(--ui);font-size:.76rem;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.pgchip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linejoin:round;flex:none}
+.aya{cursor:pointer}
+.aya.aya-on{color:var(--accent);font-weight:700;background:var(--accent-soft);border-radius:5px}
 .basmala{
   font-family:var(--quran);font-size:calc(var(--qfs) * .92);text-align:center;
   padding:14px 0 18px;color:var(--ink);
