@@ -9,7 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
-var APP_VER = 'hidaya-v14';
+var APP_VER = 'hidaya-v15';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1563,9 +1563,15 @@ function isIOS() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
-function hideInstall() { var el = document.getElementById('install'); if (el) el.hidden = true; }
+function hideInstall() {
+  var el = document.getElementById('install');
+  if (el) el.hidden = true;
+  document.body.classList.remove('has-install');
+}
+var installClosed = false;
+function installDismissed() { return installClosed; }
 function showInstall() {
-  if (isStandalone() || LS.get('q.installed') || LS.get('q.installOff')) return;
+  if (isStandalone() || LS.get('q.installed') || installDismissed()) return;
   var el = document.getElementById('install');
   if (!el) return;
   var ios = isIOS() && !installEvent;
@@ -1575,8 +1581,9 @@ function showInstall() {
     + (ios ? '<div class="ins-share">' + ICON.share + '</div>' : '<button class="ins-btn" id="ins-go">تثبيت</button>')
     + '<button class="ins-x" id="ins-x" aria-label="إغلاق">' + ICON.close + '</button>';
   el.hidden = false;
+  document.body.classList.add('has-install');
   var x = document.getElementById('ins-x');
-  if (x) x.addEventListener('click', function () { LS.set('q.installOff', 1); hideInstall(); });
+  if (x) x.addEventListener('click', function () { installClosed = true; hideInstall(); });
   var go = document.getElementById('ins-go');
   if (go) go.addEventListener('click', function () {
     if (!installEvent) return;
