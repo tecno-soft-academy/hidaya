@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v18';
+var APP_VER = 'hidaya-v19';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1657,7 +1657,7 @@ function showInstall() {
   var ios = isIOS() && !installEvent;
   el.innerHTML = '<div class="ins-ico">' + ICON.book + '</div>'
     + '<div class="ins-txt"><b>ثبّت هداية على جهازك</b>'
-    + '<span>' + (webview ? 'بضغطة واحدة من كروم' : (ios ? 'اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»' : 'يفتح كتطبيق مستقل ويشتغل أوفلاين')) + '</span></div>'
+    + '<span>' + (webview ? 'بضغطة واحدة' : (ios ? 'اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»' : 'يفتح كتطبيق مستقل ويشتغل أوفلاين')) + '</span></div>'
     + (webview
         ? '<a class="ins-btn ins-btn-big" id="ins-go" href="' + chromeIntent() + '">افتح في كروم</a>'
         : '<button class="ins-btn' + (ios ? ' ins-btn-share' : '') + '" id="ins-go">' + (ios ? ICON.share : 'تثبيت') + '</button>')
