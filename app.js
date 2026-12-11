@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v22';
+var APP_VER = 'hidaya-v23';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1327,8 +1327,8 @@ var OFFLINE_ASSETS = [
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
-  './icons/apple-touch-icon.png', './icons/favicon-48.png'
+  './icons/2-hidaya-192.png', './icons/3-hidaya-512.png', './icons/4-hidaya-maskable-512.png',
+  './icons/5-hidaya-apple-touch-icon.png', './icons/1-hidaya-favicon-48.png'
 ];
 (function () {
   for (var i = 1; i <= 604; i++) OFFLINE_ASSETS.push('./fonts/qcf/p' + i + '.woff2');
