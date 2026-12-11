@@ -498,7 +498,8 @@ html[data-theme="dark"] .dl-btn{color:#07120d}
   z-index:60;display:inline-flex;align-items:center;gap:7px;padding:12px 16px;border-radius:999px;
   background:var(--accent);border:1px solid transparent;box-shadow:0 10px 24px -10px rgba(15,107,79,.7);
   font-size:.88rem;font-weight:600;color:#fff;transition:background .18s,color .18s}
-body:has(#install:not([hidden])) .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 156px)}
+body:has(#install:not([hidden])) .fab-mark{bottom:calc(env(safe-area-inset-bottom,0px) + 102px)}
+body:has(#install:not([hidden])):not(.no-tabs) .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 98px)}
 body.has-player .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 182px)}
 .am{font-weight:400;cursor:pointer}
 .am.am-on{color:var(--accent)}
@@ -568,3 +569,8 @@ button,.sheet-act,.set,.chip,.searchbar input{font-weight:600}
 .sura-end p{font-weight:700}
 .jalal{color:#8b1a1a}
 html[data-theme="dark"] .jalal{color:#e3776f}
+
+/* لما شريط التثبيت ظاهر: مساحة إضافية تحت عشان ما يغطّيش القراءة */
+body.has-install{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 96px)}
+body.has-install.has-player{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 226px)}
+body.has-install #out{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 210px)}
