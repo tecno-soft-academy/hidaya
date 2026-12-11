@@ -483,12 +483,12 @@ html[data-theme="dark"] .dl-btn{color:#07120d}
   background:var(--card);border:1px solid var(--line);font-size:.9rem;color:var(--ink)}
 .mp-nav button[disabled]{opacity:.4}
 .mp-nav button svg{width:18px;height:18px}
-.fab-mark{position:fixed;left:14px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 12px);
+.fab-mark{position:fixed;left:14px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 76px);
   z-index:60;display:inline-flex;align-items:center;gap:7px;padding:12px 16px;border-radius:999px;
   background:var(--accent);border:1px solid transparent;box-shadow:0 10px 24px -10px rgba(15,107,79,.7);
   font-size:.88rem;font-weight:600;color:#fff;transition:background .18s,color .18s}
-body:has(#install:not([hidden])) .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 92px)}
-body.has-player .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 118px)}
+body:has(#install:not([hidden])) .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 156px)}
+body.has-player .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,0px) + 182px)}
 .am{font-weight:400;cursor:pointer}
 .am.am-on{color:var(--accent)}
 .fab-mark svg{width:17px;height:17px;fill:currentColor;stroke:none}
