@@ -9,7 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
-var APP_VER = 'hidaya-v3';
+var APP_VER = 'hidaya-v4';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */

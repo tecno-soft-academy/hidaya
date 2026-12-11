@@ -477,6 +477,7 @@ html[data-theme="dark"] .dl-btn{color:#07120d}
 .fab-mark.on{background:var(--accent);color:#fff;border-color:transparent}
 .fab-mark:active{transform:scale(.97)}
 .vw.hl{background:var(--accent-soft);border-radius:8px;box-shadow:0 0 0 3px var(--accent-soft)}
+.mlines{-webkit-text-stroke:0.34px currentColor;paint-order:stroke fill}
 .mp-hint{text-align:center;font-size:.72rem;color:var(--muted);padding:0 10px 18px;line-height:1.9}
 .verses .tail{white-space:nowrap}
 
