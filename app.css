@@ -593,3 +593,11 @@ a.sheet-act svg{stroke:var(--accent)}
   background:var(--accent);color:#fff;font-size:.85rem;font-weight:700;padding:12px 14px;border-radius:12px;min-width:92px;white-space:nowrap}
 html[data-theme="dark"] .ins-btn-big{color:#07110d}
 .ins-btn-big:active{transform:scale(.97)}
+
+/* ---------- تشخيص الصوت (الإعدادات) ---------- */
+.diag{padding:2px 14px 14px;display:flex;flex-direction:column;gap:7px}
+.diag-l{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.diag-k{font-size:.74rem;color:var(--muted);flex:none}
+.diag-v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.7rem;
+  color:var(--ink);direction:ltr;text-align:right;word-break:break-word;
+  user-select:text;-webkit-user-select:text}
