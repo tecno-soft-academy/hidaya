@@ -587,3 +587,9 @@ body.has-install #out{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bot
 html[data-theme="dark"] .ins-step b{color:#07110d}
 a.sheet-act{text-decoration:none;color:var(--ink)}
 a.sheet-act svg{stroke:var(--accent)}
+
+/* زرار واحد كبير لحالة متصفح التطبيقات (تيليجرام/فيسبوك) */
+.ins-btn-big{flex:none;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;
+  background:var(--accent);color:#fff;font-size:.88rem;font-weight:700;padding:12px 16px;border-radius:12px;min-width:104px}
+html[data-theme="dark"] .ins-btn-big{color:#07110d}
+.ins-btn-big:active{transform:scale(.97)}
