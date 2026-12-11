@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v21';
+var V = 'hidaya-v22';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js', './data/markers.js',
@@ -30,6 +30,8 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return; /* الصوت وغيره: شبكة فقط */
+  /* أي وسائط أو طلب Range: سيب المتصفح يتعامل معاه على طول (الصوت) */
+  if (req.destination === 'audio' || req.destination === 'video' || req.headers.get('range')) return;
   if (SHELL.indexOf(url.pathname) >= 0 || url.pathname === SHELL_ROOT || url.pathname === SHELL_ROOT.replace(/\/$/, '')) {
     /* ملفات التطبيق: الشبكة أولًا حتى لا تبقى نسخة قديمة، والكاش عند انقطاع الشبكة */
     e.respondWith(fetch(new Request(req, { cache: 'reload' })).then(function (res) {
