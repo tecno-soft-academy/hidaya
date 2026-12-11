@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v24';
+var APP_VER = 'hidaya-v26';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -160,7 +160,13 @@ player.el.addEventListener('loadedmetadata', paintPlayer);
 player.el.addEventListener('play', function () { player.playing = true; paintPlayer(); });
 player.el.addEventListener('pause', function () { player.playing = false; paintPlayer(); });
 player.el.addEventListener('ended', function () { if (player.playing) nextAyah(); });
-player.el.addEventListener('error', function () { if (player.active) tryFallback(); });
+player.el.addEventListener('error', function () {
+  diagPush('error', diagErr());
+  if (player.active) tryFallback();
+});
+['play', 'playing', 'pause', 'stalled', 'waiting', 'canplay', 'loadedmetadata', 'error'].forEach(function (ev) {
+  player.el.addEventListener(ev, function () { setTimeout(paintDiag, 0); });
+});
 
 function playAyah(s, a, autoplay) {
   player.s = s; player.a = a; player.active = true;
@@ -169,10 +175,12 @@ function playAyah(s, a, autoplay) {
   try { player.el.volume = 1; } catch (e) {}
   player.el.src = audioUrl(s, a);
   player.el.load();
+  diagPush('play', shortUrl(audioUrl(s, a)));
   if (autoplay !== false) {
     var pr = player.el.play();
     if (pr && pr.catch) pr.catch(function (err) {
       player.playing = false; paintPlayer();
+      diagPush('playfail', (err && err.name) || 'unknown');
       if (!err || err.name !== 'NotAllowedError') { tryFallback(); }
     });
   }
@@ -196,6 +204,7 @@ function tryFallback() {
     player.tried2 = true;
     player.el.src = audioUrl2(player.s, player.a);
     player.el.load();
+    diagPush('fallback', shortUrl(audioUrl2(player.s, player.a)));
     var pr = player.el.play();
     if (pr && pr.catch) pr.catch(function () { audioFailed(); });
     watchSound();
@@ -204,8 +213,69 @@ function tryFallback() {
   audioFailed();
 }
 function audioFailed() {
+  diagPush('failed', 'both sources');
   toast('الصوت مش راضي يشتغل — جرّب قارئًا آخر من الإعدادات');
   stopAudio(true);
+}
+
+/* ---------- تشخيص الصوت (يظهر في الإعدادات فقط) ---------- */
+var diagLog = [], diagT0 = Date.now();
+function shortUrl(u) {
+  if (!u) return '—';
+  try { var x = new URL(u); return x.host + '/' + x.pathname.split('/').pop(); }
+  catch (e) { return String(u).slice(0, 60); }
+}
+function diagPush(tag, msg) {
+  diagLog.push('+' + ((Date.now() - diagT0) / 1000).toFixed(1) + 's ' + tag + (msg ? ' ' + msg : ''));
+  if (diagLog.length > 5) diagLog.shift();
+  setTimeout(paintDiag, 0);
+}
+function diagSrc() {
+  var el = player.el, src = el.currentSrc || el.src || '';
+  return src ? shortUrl(src) : '—';
+}
+function diagErr() {
+  var e = player.el.error;
+  if (!e) return 'none';
+  var names = { 1: 'aborted', 2: 'network', 3: 'decode', 4: 'src-not-supported' };
+  var m = String(e.message || '').replace(/\s+/g, ' ').trim();
+  return e.code + ' ' + (names[e.code] || '') + (m ? ' · ' + m.slice(0, 64) : '');
+}
+function diagMode() {
+  var ua = navigator.userAgent, os = '?', br = '?', m;
+  m = ua.match(/Android\s([\d.]+)/);
+  if (m) os = 'Android ' + m[1].split('.')[0];
+  else if (/iPhone|iPad|iPod/.test(ua)) os = 'iOS';
+  else if (/Windows/.test(ua)) os = 'Windows';
+  else if (/Mac OS X/.test(ua)) os = 'macOS';
+  else if (/Linux/.test(ua)) os = 'Linux';
+  else os = (navigator.platform || 'unknown');
+  m = ua.match(/Chrome\/(\d+)/);
+  if (m) br = 'Chrome ' + m[1];
+  else { m = ua.match(/Version\/(\d+)[\d.]*\s+(?:Mobile\/\S+\s+)?Safari/); if (m) br = 'Safari ' + m[1]; }
+  var sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  var swc = (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sw ctrl' : 'sw none';
+  return (sa ? 'standalone' : 'browser') + ' · ' + os + ' · ' + br + ' · ' + swc;
+}
+function diagRows() {
+  var el = player.el;
+  return [
+    ['المصدر', diagSrc()],
+    ['الحالة', 'ready ' + el.readyState + ' · net ' + el.networkState],
+    ['المشغّل', 'paused ' + (el.paused ? 'yes' : 'no') + ' · muted ' + (el.muted ? 'yes' : 'no')
+      + ' · vol ' + (el.volume || 0).toFixed(1)],
+    ['الخطأ', diagErr()],
+    ['الوضع', diagMode()],
+    ['الأحداث', diagLog.slice(-3).join(' · ') || '—']
+  ];
+}
+function paintDiag() {
+  var box = document.getElementById('diag');
+  if (!box) return;
+  box.innerHTML = diagRows().map(function (r) {
+    return '<div class="diag-l"><span class="diag-k">' + r[0]
+      + '</span><code class="diag-v" dir="ltr">' + esc(r[1]) + '</code></div>';
+  }).join('');
 }
 function nextAyah() {
   if (!player.s) return;
@@ -1327,8 +1397,8 @@ var OFFLINE_ASSETS = [
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
-  './icons/2-hidaya5-192.png', './icons/1-hidaya5-512.png', './icons/3-hidaya5-maskable-512.png',
-  './icons/4-hidaya5-apple-touch-icon.png', './icons/5-hidaya5-favicon-48.png'
+  './icons/2-hidaya6-192.png', './icons/1-hidaya6-512.png', './icons/3-hidaya6-maskable-512.png',
+  './icons/4-hidaya6-apple-touch-icon.png', './icons/5-hidaya6-favicon-48.png'
 ];
 (function () {
   for (var i = 1; i <= 604; i++) OFFLINE_ASSETS.push('./fonts/qcf/p' + i + '.woff2');
@@ -1438,6 +1508,10 @@ function renderSettings(app) {
         + '<span class="set-s">' + esc(t.author) + '</span></span>'
         + '<span class="row-end">' + (parseInt(S.tfs, 10) === t.id ? '✓' : '') + '</span></button>';
     }).join('') + '</div>'
+    + '<div class="card"><div class="set"><div><div class="set-t">تشخيص الصوت</div>'
+    + '<div class="set-s">اضغط «جرّب» واقرأ الأسطر لو الصوت ما اشتغلش</div></div>'
+    + '<button class="chip" id="diagplay">جرّب</button></div>'
+    + '<div class="diag" id="diag"></div></div>'
     + offlineCard()
     + '<div class="card"><div class="about" id="about"><b>عن التطبيق</b>'
     + '<div class="about-credit">إعداد وتطوير: د. عمرو الغفاري</div>'
@@ -1455,6 +1529,16 @@ function renderSettings(app) {
     + '<div class="card"><button class="set" id="cleardata" style="width:100%;text-align:right">'
     + '<span class="danger">مسح كل البيانات المحفوظة</span><span class="row-end">' + ICON.trash + '</span></button></div>'
     + '</main>';
+  paintDiag();
+  var dplay = document.getElementById('diagplay');
+  if (dplay) dplay.addEventListener('click', function () {
+    playAyah(1, 1, true);
+    setTimeout(paintDiag, 1200); setTimeout(paintDiag, 3400);
+  });
+  var dbox = document.getElementById('diag');
+  if (dbox) dbox.addEventListener('click', function () {
+    copyText(diagRows().map(function (r) { return r[0] + ': ' + r[1]; }).join('\n'));
+  });
   $('#themebtns').addEventListener('click', function (e) {
     var b = e.target.closest('[data-theme]');
     if (!b) return;
