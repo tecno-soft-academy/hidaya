@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v26';
+var APP_VER = 'hidaya-v27';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -225,8 +225,12 @@ function shortUrl(u) {
   try { var x = new URL(u); return x.host + '/' + x.pathname.split('/').pop(); }
   catch (e) { return String(u).slice(0, 60); }
 }
+var diagLast = '';
 function diagPush(tag, msg) {
-  diagLog.push('+' + ((Date.now() - diagT0) / 1000).toFixed(1) + 's ' + tag + (msg ? ' ' + msg : ''));
+  var body = tag + (msg ? ' ' + msg : '');
+  if (body === diagLast) return;
+  diagLast = body;
+  diagLog.push('+' + ((Date.now() - diagT0) / 1000).toFixed(1) + 's ' + body);
   if (diagLog.length > 5) diagLog.shift();
   setTimeout(paintDiag, 0);
 }
