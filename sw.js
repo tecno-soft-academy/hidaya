@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v30';
+var V = 'hidaya-v31';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js', './data/markers.js',
@@ -19,7 +19,9 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== V && k !== 'nur-offline'; }).map(function (k) { return caches.delete(k); }));
+    /* نمسح كاشات نسخ «هداية» القديمة فقط (hidaya-v*).
+       ولا نلمس nur-offline (تحميل المستخدم للأوفلاين) ولا أي bucket مش بتاعنا. */
+    return Promise.all(keys.filter(function (k) { return /^hidaya-v\d+$/.test(k) && k !== V; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 var SCOPE = self.registration.scope;
