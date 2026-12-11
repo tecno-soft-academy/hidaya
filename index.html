@@ -11,8 +11,9 @@
 (function(){try{var t=localStorage.getItem("q.theme");t=t?JSON.parse(t):"auto";var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");var m=document.querySelector("meta[name=theme-color]");if(m)m.setAttribute("content",d?"#0b100e":"#0f6b4f");}catch(e){}})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/2-icon-192.png">
-<link rel="apple-touch-icon" href="icons/4-apple-touch-icon.png">
+<link rel="icon" sizes="48x48" href="icons/1-hidaya-favicon-48.png">
+<link rel="icon" sizes="192x192" href="icons/2-hidaya-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/5-hidaya-apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,7 +25,7 @@
 <body>
 <div id="welcome" class="welcome" role="status" aria-label="شاشة الترحيب">
   <div class="welcome-in">
-    <img class="welcome-icon" src="icons/2-icon-192.png" alt="أيقونة تطبيق هداية" width="92" height="92">
+    <img class="welcome-icon" src="icons/2-hidaya-192.png" alt="أيقونة تطبيق هداية" width="92" height="92">
     <div class="welcome-salam">السلام عليكم</div>
     <div class="welcome-brand">تطبيق هداية لحفظ القرآن الكريم</div>
     <div class="welcome-bar" aria-hidden="true"><i></i></div>
