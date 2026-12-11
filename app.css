@@ -566,3 +566,5 @@ button,.sheet-act,.set,.chip,.searchbar input{font-weight:600}
 .about-credit{font-weight:700}
 .verses{-webkit-text-stroke:0.3px currentColor;paint-order:stroke fill}
 .sura-end p{font-weight:700}
+.jalal{color:#8b1a1a}
+html[data-theme="dark"] .jalal{color:#e3776f}
