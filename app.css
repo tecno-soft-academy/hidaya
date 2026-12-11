@@ -601,3 +601,5 @@ html[data-theme="dark"] .ins-btn-big{color:#07110d}
 .diag-v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.7rem;
   color:var(--ink);direction:ltr;text-align:right;word-break:break-word;
   user-select:text;-webkit-user-select:text}
+.diag-btns{display:flex;gap:6px;flex:none}
+.diag-note{font-size:.7rem;line-height:1.5;color:var(--muted);padding:0 14px 14px}
