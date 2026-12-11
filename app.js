@@ -9,7 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
-var APP_VER = 'hidaya-v5';
+var APP_VER = 'hidaya-v7';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -357,6 +357,7 @@ function renderHome(app) {
   app.innerHTML = html;
   $('#gosearch').addEventListener('click', function () { location.hash = '#/search'; });
   var r = $('#resume'); if (r) r.addEventListener('click', function () {
+    if ((last.m || 's') === 's') { location.hash = '#/s/' + last.s + '/' + last.a; return; }
     var lp2 = last.p || pageOf(flatIndex(last.s, last.a));
     location.hash = lp2 ? '#/p/' + lp2 : '#/s/' + last.s + '/' + last.a;
   });
@@ -521,7 +522,7 @@ function renderPage(app, n) {
   }
   LS.set('q.lastp', n);
   var firstKey = pg.v[0][0], lastKey = pg.v[pg.v.length - 1][0];
-  saveLast(parseInt(firstKey.split(':')[0], 10), parseInt(firstKey.split(':')[1], 10), n);
+  saveLast(parseInt(firstKey.split(':')[0], 10), parseInt(firstKey.split(':')[1], 10), n, 'p');
   var s1 = parseInt(firstKey.split(':')[0], 10), a1 = parseInt(firstKey.split(':')[1], 10);
   var s2 = parseInt(lastKey.split(':')[0], 10);
   var head = s1 === s2 ? 'سورة ' + esc(sura(s1).name) : 'سورة ' + esc(sura(s1).name) + ' — ' + esc(sura(s2).name);
@@ -548,6 +549,7 @@ function renderPage(app, n) {
   fitHeader();
   var mbox = document.getElementById('mlines');
   mbox.style.visibility = 'hidden';
+  splitMarkers(mbox, n);
   loadPageFont(n).then(function (fam) {
     if (!document.fonts || !document.fonts.check('20px "' + fam + '"')) return false;
     mbox.style.fontFamily = "'" + fam + "'";
@@ -559,6 +561,7 @@ function renderPage(app, n) {
     mbox.innerHTML = (pg.t || []).map(function (t) {
       return t ? '<div class="ml">' + esc(t) + '</div>' : '<div class="ml mle">&nbsp;</div>';
     }).join('');
+    splitMarkers(mbox, n);
     mbox.style.fontFamily = 'var(--quran)';
     fitPage();
     mbox.style.visibility = '';
@@ -591,11 +594,14 @@ function renderPage(app, n) {
     if (isMarked()) {
       removeMark(s1, a1); toast('أُزيلت العلامة');
     } else {
-      S.marks.unshift({ id: Date.now(), s: s1, a: a1, p: n, name: 'سورة ' + sura(s1).name + ' · آية ' + ar(a1), ts: Date.now() });
+      S.marks.unshift({ id: Date.now(), s: s1, a: a1, p: n, m: 'p', name: 'سورة ' + sura(s1).name + ' · آية ' + ar(a1), ts: Date.now() });
       LS.set('q.marks', S.marks);
       toast('عُلِّم: سورة ' + sura(s1).name + ' · آية ' + ar(a1));
       if (navigator.vibrate) navigator.vibrate(10);
     }
+    Array.prototype.forEach.call(document.querySelectorAll('.am[data-v="' + s1 + ':' + a1 + '"]'), function (x) {
+      x.classList.toggle('am-on', isMarked());
+    });
     paintMark();
   });
   hlJump(n);
@@ -630,6 +636,24 @@ function renderPage(app, n) {
   mp.addEventListener('pointercancel', function () { clearTimeout(timer); });
   mp.addEventListener('click', function (e) {
     if (Date.now() < swipeAt) return;
+    var am = e.target.closest ? e.target.closest('.am') : null;
+    if (am) {
+      var k2 = am.dataset.v.split(':'), s3 = parseInt(k2[0], 10), a3 = parseInt(k2[1], 10);
+      var on = S.marks.some(function (m) { return m.s === s3 && m.a === a3; });
+      if (on) {
+        removeMark(s3, a3); toast('أُزيلت العلامة');
+      } else {
+        S.marks.unshift({ id: Date.now(), s: s3, a: a3, p: n, m: 'p', name: 'سورة ' + sura(s3).name + ' · آية ' + ar(a3), ts: Date.now() });
+        LS.set('q.marks', S.marks);
+        toast('وقفت هنا · سورة ' + sura(s3).name + ' · آية ' + ar(a3));
+        if (navigator.vibrate) navigator.vibrate(10);
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('.am[data-v="' + s3 + ':' + a3 + '"]'), function (x) {
+        x.classList.toggle('am-on', !on);
+      });
+      paintMark();
+      return;
+    }
     var vw = e.target.closest ? e.target.closest('.vw') : null;
     if (!vw) return;
     var key = vw.dataset.v;
@@ -724,6 +748,27 @@ function renderReader(app, s, a) {
   trackScroll(s);
 }
 
+function splitMarkers(box, page) {
+  var gl = (window.AYAH_MARKERS || {})[page] || [];
+  if (!gl.length) return;
+  var spans = box.querySelectorAll('.vw');
+  Array.prototype.forEach.call(spans, function (sp) {
+    var t = sp.textContent;
+    for (var i = 0; i < gl.length; i++) {
+      var g = gl[i];
+      if (g && t.length > g.length && t.slice(-g.length) === g) {
+        sp.textContent = t.slice(0, -g.length);
+        var b = document.createElement('b');
+        b.className = 'am';
+        b.dataset.v = sp.dataset.v;
+        b.textContent = g;
+        if (S.marks.some(function (m) { return m.s + ':' + m.a === sp.dataset.v; })) b.classList.add('am-on');
+        sp.parentNode.insertBefore(b, sp.nextSibling);
+        break;
+      }
+    }
+  });
+}
 function hlJump(n) {
   var j = window.__jump;
   if (!j || j.p !== n) return;
@@ -737,10 +782,10 @@ function hlJump(n) {
     setTimeout(function () { Array.prototype.forEach.call(ws, function (x) { x.classList.remove('hl'); }); }, 3000);
   }, 700);
 }
-function saveLast(s, a, page) {
+function saveLast(s, a, page, mode) {
   var fi = flatIndex(s, a);
-  var rec = { s: s, a: a, j: juzOf(fi), p: page || pageOf(fi), ts: Date.now() };
-  if (S.last && S.last.s === s && S.last.a === a && S.last.p === rec.p) { S.last.ts = rec.ts; LS.set('q.last', S.last); return; }
+  var rec = { s: s, a: a, j: juzOf(fi), p: page || pageOf(fi), m: mode || 's', ts: Date.now() };
+  if (S.last && S.last.s === s && S.last.a === a && S.last.p === rec.p && (S.last.m || 's') === rec.m) { S.last.ts = rec.ts; LS.set('q.last', S.last); return; }
   S.last = rec;
   LS.set('q.last', rec);
 }
@@ -969,7 +1014,7 @@ function askMarkName(s, a) {
   inp.focus(); inp.select();
   function save() {
     var name = (inp.value || def).trim().slice(0, 80);
-    S.marks.unshift({ id: Date.now(), s: s, a: a, name: name, ts: Date.now() });
+    S.marks.unshift({ id: Date.now(), s: s, a: a, m: 's', name: name, ts: Date.now() });
     LS.set('q.marks', S.marks);
     closeSheet(); toast('حُفظت العلامة');
   }
@@ -1113,7 +1158,8 @@ function renderMarks(app) {
       var t = verseText(m.s, m.a) || '';
       if (t.length > 150) t = t.slice(0, 150) + '…';
       var mp = m.p || pageOf(flatIndex(m.s, m.a));
-      return '<div class="mark"><button class="mark-open" data-href="#/p/' + mp + '" data-j="' + m.s + ':' + m.a + '" data-p="' + mp + '">'
+      var mh = (m.m || 's') === 'p' ? '#/p/' + mp : '#/s/' + m.s + '/' + m.a;
+      return '<div class="mark"><button class="mark-open" data-href="' + mh + '" data-j="' + m.s + ':' + m.a + '" data-p="' + mp + '">'
         + '<div class="mark-top"><b>' + esc(m.name) + '</b><span>صفحة ' + ar(mp) + ' · الجزء ' + ar(juzOf(flatIndex(m.s, m.a))) + '</span></div>'
         + '<div class="mark-txt">' + esc(t) + '</div></button>'
         + '<button class="mark-del" data-del="' + m.id + '" aria-label="حذف">' + ICON.trash + '</button></div>';
