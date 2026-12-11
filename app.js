@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v16';
+var APP_VER = 'hidaya-v17';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1621,29 +1621,32 @@ function installHelp() {
     if (act === 'close') closeSheet();
   });
 }
+function installHint() {
+  // مفيش نافذة تثبيت من المتصفح: رسالة قصيرة مش صفحة، إلا لو احنا جوه تطبيق (تيليجرام/فيسبوك)
+  if (inAppBrowser() || isIOS()) { installHelp(); return; }
+  toast('افتح قائمة المتصفح واختار «تثبيت التطبيق»');
+}
 function doInstall() {
   var ev = installEvent;
-  if (!ev) { installHelp(); return; }
+  if (!ev) { installHint(); return; }
   installEvent = null;
   var settled = false;
-  var timer = setTimeout(function () {
-    if (!settled) installHelp();      // مفيش نافذة تثبيت ظهرت: نوريه الخطوات بإيده
-  }, 4000);
+  var timer = setTimeout(function () { if (!settled) { installHint(); } }, 10000);
   try {
-    ev.prompt();
+    ev.prompt();                       // نافذة التثبيت الأصلية على طول
     var ch = ev.userChoice;
     if (ch && ch.then) {
       ch.then(function (res) {
         settled = true; clearTimeout(timer);
         if (res && res.outcome === 'accepted') { LS.set('q.installed', 1); hideInstall(); closeSheet(); }
-        else { closeSheet(); toast('التثبيت اتلغى، جرّب تاني'); }
+        else toast('التثبيت اتلغى، جرّب تاني');
       })['catch'](function () {
-        settled = true; clearTimeout(timer); installHelp();
+        settled = true; clearTimeout(timer); installHint();
       });
-    }
+    } else { settled = true; clearTimeout(timer); }
   } catch (e) {
     settled = true; clearTimeout(timer);
-    installHelp();
+    installHint();
   }
 }
 function showInstall() {
