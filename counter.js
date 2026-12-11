@@ -4,7 +4,7 @@
    الخدمة: abacus.jasoncameron.dev (مجانية، بدون تسجيل، CORS مفتوح). */
 (function () {
   var API = 'https://abacus.jasoncameron.dev/hit/';
-  var NS = 'hidaya-app';
+  var NS = 'hidaya-pwa';
 
   function day() {
     var d = new Date();
