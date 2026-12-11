@@ -12,8 +12,8 @@
   "dir": "rtl",
   "categories": ["books", "education", "lifestyle"],
   "icons": [
-    { "src": "icons/2-hidaya-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/3-hidaya-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/4-hidaya-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/2-hidaya5-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/1-hidaya5-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/3-hidaya5-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
