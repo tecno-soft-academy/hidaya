@@ -1,8 +1,8 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v5';
+var V = 'hidaya-v7';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
-  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
+  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js', './data/markers.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'
