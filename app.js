@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v17';
+var APP_VER = 'hidaya-v18';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1574,6 +1574,17 @@ function installDismissed() { return installClosed; }
 function inAppBrowser() {
   return /Telegram|FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Snapchat|MicroMessenger|Twitter/i.test(navigator.userAgent || '');
 }
+function androidWebView() {
+  var ua = navigator.userAgent || '';
+  if (!/Android/i.test(ua)) return false;
+  if (inAppBrowser()) return true;
+  return /; wv\)|Version\/4\.0/.test(ua) || /\bwv\b/.test(ua);
+}
+function chromeIntent() {
+  var path = 'tecno-soft-academy.github.io/hidaya/?src=app';
+  var fb = encodeURIComponent('https://' + path);
+  return 'intent://' + path + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + fb + ';end';
+}
 function installSteps() {
   var ua = navigator.userAgent || '';
   if (isIOS()) return [
@@ -1599,31 +1610,20 @@ function installSteps() {
 }
 function installHelp() {
   var steps = installSteps();
-  var webview = inAppBrowser();
-  var html = '<div class="sheet-grip"></div><div class="sheet-title">تثبيت هداية على جهازك</div>';
-  if (webview) {
-    html += '<div class="ins-note">انت فاتح الرابط من جوه تطبيق (زي تيليجرام أو فيسبوك)، والتثبيت مش بيشتغل من هنا. افتح الرابط في كروم أو سفاري الأول.</div>';
-  }
-  html += '<div class="ins-steps">' + steps.map(function (t, i) {
-    return '<div class="ins-step"><b>' + ar(i + 1) + '</b><span>' + t + '</span></div>';
-  }).join('') + '</div>';
-  if (webview && /Android/i.test(navigator.userAgent)) {
-    html += '<a class="sheet-act" href="intent://tecno-soft-academy.github.io/hidaya/#Intent;scheme=https;package=com.android.chrome;end">' + ICON.share + ' افتح في كروم</a>';
-  }
-  html += '<button class="sheet-act" data-act="copy">' + ICON.copy + ' نسخ رابط التطبيق</button>';
-  html += '<button class="sheet-act" data-act="close">' + ICON.close + ' تم</button>';
+  var html = '<div class="sheet-grip"></div><div class="sheet-title">تثبيت هداية على جهازك</div>'
+    + '<div class="ins-steps">' + steps.map(function (t, i) {
+      return '<div class="ins-step"><b>' + ar(i + 1) + '</b><span>' + t + '</span></div>';
+    }).join('') + '</div>'
+    + '<button class="sheet-act" data-act="close">' + ICON.close + ' تم</button>';
   openSheet(html);
   $('#sheet').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null;
-    if (!b) return;
-    var act = b.getAttribute('data-act');
-    if (act === 'copy') { copyText(APP_URL); toast('اتنسخ الرابط'); }
-    if (act === 'close') closeSheet();
+    if (b && b.getAttribute('data-act') === 'close') closeSheet();
   });
 }
 function installHint() {
-  // مفيش نافذة تثبيت من المتصفح: رسالة قصيرة مش صفحة، إلا لو احنا جوه تطبيق (تيليجرام/فيسبوك)
-  if (inAppBrowser() || isIOS()) { installHelp(); return; }
+  // مفيش نافذة تثبيت: رسالة قصيرة، أو خطوات سفاري على آيفون
+  if (isIOS() && !installEvent) { installHelp(); return; }
   toast('افتح قائمة المتصفح واختار «تثبيت التطبيق»');
 }
 function doInstall() {
@@ -1653,18 +1653,31 @@ function showInstall() {
   if (isStandalone() || LS.get('q.installed') || installDismissed()) return;
   var el = document.getElementById('install');
   if (!el) return;
+  var webview = androidWebView();
   var ios = isIOS() && !installEvent;
   el.innerHTML = '<div class="ins-ico">' + ICON.book + '</div>'
     + '<div class="ins-txt"><b>ثبّت هداية على جهازك</b>'
-    + '<span>' + (ios ? 'اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»' : 'يفتح كتطبيق مستقل ويشتغل أوفلاين') + '</span></div>'
-    + '<button class="ins-btn' + (ios ? ' ins-btn-share' : '') + '" id="ins-go">' + (ios ? ICON.share : 'تثبيت') + '</button>'
+    + '<span>' + (webview ? 'بضغطة واحدة من كروم' : (ios ? 'اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»' : 'يفتح كتطبيق مستقل ويشتغل أوفلاين')) + '</span></div>'
+    + (webview
+        ? '<a class="ins-btn ins-btn-big" id="ins-go" href="' + chromeIntent() + '">افتح في كروم</a>'
+        : '<button class="ins-btn' + (ios ? ' ins-btn-share' : '') + '" id="ins-go">' + (ios ? ICON.share : 'تثبيت') + '</button>')
     + '<button class="ins-x" id="ins-x" aria-label="إغلاق">' + ICON.close + '</button>';
   el.hidden = false;
   document.body.classList.add('has-install');
   var x = document.getElementById('ins-x');
   if (x) x.addEventListener('click', function () { installClosed = true; hideInstall(); });
   var go = document.getElementById('ins-go');
-  if (go) go.addEventListener('click', doInstall);
+  if (go && go.tagName === 'A') {
+    go.addEventListener('click', function (e) {
+      e.preventDefault();
+      try { location.href = go.getAttribute('href'); } catch (err) {}
+      setTimeout(function () {
+        if (!document.hidden) toast('لو كروم ما فتحش، افتح اللينك من المتصفح');
+      }, 1600);
+    });
+  } else if (go) {
+    go.addEventListener('click', doInstall);
+  }
 }
 window.addEventListener('beforeinstallprompt', function (e) {
   e.preventDefault();
