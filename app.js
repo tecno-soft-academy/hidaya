@@ -9,7 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
-var APP_VER = 'hidaya-v9';
+var APP_VER = 'hidaya-v10';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -31,6 +31,18 @@ function agoAr(ts) {
   var mo = Math.floor(dd / 30);
   if (mo < 12) return 'منذ ' + u(mo, 'شهر', 'شهرين', '% أشهر', '% شهرًا');
   return 'منذ ' + u(Math.floor(mo / 12), 'سنة', 'سنتين', '% سنوات', '% سنة');
+}
+
+/* تاريخ ووقت العلامة بالعربي */
+var AR_DAYS = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function mkDate(ts) {
+  if (!ts) return '';
+  var d = new Date(ts);
+  var h = d.getHours(), mi = d.getMinutes(), suf = h < 12 ? 'ص' : 'م';
+  h = h % 12; if (h === 0) h = 12;
+  return AR_DAYS[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()]
+    + ' · ' + ar(h) + ':' + ar(('0' + mi).slice(-2)) + ' ' + suf;
 }
 
 /* ---------- التخزين المحلي ---------- */
@@ -222,6 +234,7 @@ var ICON = {
   book: '<svg viewBox="0 0 24 24"><path d="M12 6.5S10 4.5 6.5 4.5H4v13h2.5C10 17.5 12 19.5 12 19.5s2-2 5.5-2H20v-13h-2.5C14 4.5 12 6.5 12 6.5z"/><path d="M12 6.5v13"/></svg>',
   spark: '<svg viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/></svg>',
   mark: '<svg viewBox="0 0 24 24"><path d="M6.5 4.5h11v15l-5.5-3.6-5.5 3.6z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v5l3.2 1.9"/></svg>',
   sliders: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
@@ -540,7 +553,8 @@ function renderPage(app, n) {
     + '<button class="icon-btn" id="aa" aria-label="إعدادات القراءة">' + ICON.aa + '</button>'
     + '</header><main class="shell">'
     + '<div class="mpage" id="mpage"><div class="mframe"><div class="mlines" id="mlines">' + lines + '</div></div>'
-    + '<div class="mp-foot"><span>الحزب ' + ar(hz) + '</span><span>' + head + '</span><span>الجزء ' + ar(jz) + ' · ' + ar(n) + '</span></div></div>'
+    + '<div class="mp-foot"><span>الحزب ' + ar(hz) + '</span><span>' + head + '</span><span>الجزء ' + ar(jz) + ' · ' + ar(n) + '</span></div>'
+    + pageMarksNote(n) + '</div>'
     + '<div class="mp-nav"><button id="pprev">' + ICON.next + ' السابقة</button>'
     + '<button id="pnext">التالية ' + ICON.back + '</button></div>'
     + '<div class="mp-hint">اسحب لليمين أو الشمال للتنقل · اضغط آية للتفسير · اضغط مطولًا للاستماع</div>'
@@ -652,6 +666,7 @@ function renderPage(app, n) {
         x.classList.toggle('am-on', !on);
       });
       paintMark();
+      paintPageMarks(n);
       return;
     }
     var vw = e.target.closest ? e.target.closest('.vw') : null;
@@ -748,6 +763,22 @@ function renderReader(app, s, a) {
   trackScroll(s);
 }
 
+function pageMarksNote(n) {
+  var list = S.marks.filter(function (m) { return (m.p || pageOf(flatIndex(m.s, m.a))) === n; });
+  if (!list.length) return '<div class="mp-marks" id="mpmarks" hidden></div>';
+  var inner = list.map(function (m) {
+    return '<span class="mpm">' + ICON.mark + '<b>آية ' + ar(m.a) + '</b><span class="mpm-d">' + mkDate(m.ts) + '</span></span>';
+  }).join('');
+  return '<div class="mp-marks" id="mpmarks">' + inner + '</div>';
+}
+function paintPageMarks(n) {
+  var el = document.getElementById('mpmarks');
+  if (!el) return;
+  var tmp = document.createElement('div');
+  tmp.innerHTML = pageMarksNote(n);
+  var nw = tmp.firstChild;
+  el.parentNode.replaceChild(nw, el);
+}
 function splitMarkers(box, page) {
   var gl = (window.AYAH_MARKERS || {})[page] || [];
   if (!gl.length) return;
@@ -1161,7 +1192,8 @@ function renderMarks(app) {
       var mh = (m.m || 's') === 'p' ? '#/p/' + mp : '#/s/' + m.s + '/' + m.a;
       return '<div class="mark"><button class="mark-open" data-href="' + mh + '" data-j="' + m.s + ':' + m.a + '" data-p="' + mp + '">'
         + '<div class="mark-top"><b>' + esc(m.name) + '</b><span>صفحة ' + ar(mp) + ' · الجزء ' + ar(juzOf(flatIndex(m.s, m.a))) + '</span></div>'
-        + '<div class="mark-txt">' + esc(t) + '</div></button>'
+        + '<div class="mark-txt">' + esc(t) + '</div>'
+        + '<div class="mark-date">' + ICON.clock + '<span>' + mkDate(m.ts) + '</span></div></button>'
         + '<button class="mark-del" data-del="' + m.id + '" aria-label="حذف">' + ICON.trash + '</button></div>';
     }).join('');
   }
