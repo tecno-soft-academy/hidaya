@@ -1,11 +1,11 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v23';
+var V = 'hidaya-v24';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js', './data/markers.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
-  './icons/2-hidaya-192.png', './icons/3-hidaya-512.png', './icons/4-hidaya-maskable-512.png', './icons/5-hidaya-apple-touch-icon.png', './icons/1-hidaya-favicon-48.png'
+  './icons/2-hidaya5-192.png', './icons/1-hidaya5-512.png', './icons/3-hidaya5-maskable-512.png', './icons/4-hidaya5-apple-touch-icon.png', './icons/5-hidaya5-favicon-48.png'
 ];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) {
