@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v27';
+var APP_VER = 'hidaya-v28';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -154,7 +154,12 @@ function shareText(txt) {
 
 /* ---------- المشغل ---------- */
 var player = { el: new Audio(), s: null, a: null, playing: false, active: false };
-player.el.preload = 'none';
+player.el.preload = 'auto';
+player.el.setAttribute('playsinline', '');
+player.el.setAttribute('webkit-playsinline', '');
+player.el.setAttribute('aria-hidden', 'true');
+player.el.style.cssText = 'position:fixed;left:-9999px;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none';
+try { (document.body || document.documentElement).appendChild(player.el); } catch (e) {}
 player.el.addEventListener('timeupdate', paintPlayer);
 player.el.addEventListener('loadedmetadata', paintPlayer);
 player.el.addEventListener('play', function () { player.playing = true; paintPlayer(); });
@@ -168,7 +173,38 @@ player.el.addEventListener('error', function () {
   player.el.addEventListener(ev, function () { setTimeout(paintDiag, 0); });
 });
 
+var AC = window.AudioContext || window.webkitAudioContext;
+var actx = null;
+function unlockAudio() {
+  try {
+    if (!actx && AC) actx = new AC();
+    if (actx && actx.state === 'suspended' && actx.resume) actx.resume();
+    if (actx) {
+      var b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource();
+      src.buffer = b; src.connect(actx.destination); src.start(0);
+    }
+  } catch (e) {}
+  return actx;
+}
+function beepTest() {
+  unlockAudio();
+  if (!actx) { toast('المتصفح مش بيدعم Web Audio'); return; }
+  try {
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = 660; g.gain.value = 0.09;
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.9);
+    diagPush('beep', 'ctx ' + actx.state);
+    toast('نغمة تجريبية — سمعتها؟');
+  } catch (e) { diagPush('beep-fail', String(e.name || e)); }
+}
+document.addEventListener('pointerdown', function once() {
+  unlockAudio();
+  document.removeEventListener('pointerdown', once);
+}, { passive: true });
+
 function playAyah(s, a, autoplay) {
+  unlockAudio();
   player.s = s; player.a = a; player.active = true;
   player.tried2 = false;
   player.el.muted = false;
@@ -261,6 +297,23 @@ function diagMode() {
   var swc = (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'sw ctrl' : 'sw none';
   return (sa ? 'standalone' : 'browser') + ' · ' + os + ' · ' + br + ' · ' + swc;
 }
+function noSoundHelp() {
+  var andr = /Android/i.test(navigator.userAgent || '');
+  openSheet('<div class="sheet-grip"></div><div class="sheet-title">مش سامع صوت؟</div>'
+    + '<div class="set-s" style="padding:0 2px 10px">لو التشخيص بيقول paused no وready 4 ومفيش صوت، جرّب بالترتيب:</div>'
+    + '<div class="set-s" style="padding:0 2px 10px">١. من قائمة كروم (⋮) ← إعدادات الموقع ← الصوت ← السماح. كروم بيسكّت الموقع من غير ما يقول، والتشخيص بيفضل سليم.</div>'
+    + '<div class="set-s" style="padding:0 2px 10px">٢. اتأكد إن صوت الوسائط مرفوع، ومفيش سماعة بلوتوث متوصلة، ومش في وضع الصامت.</div>'
+    + '<div class="set-s" style="padding:0 2px 10px">٣. لو لسه: افتح الصفحة في كروم من الزرار تحت، أو امسح التطبيق وثبّته من جديد.</div>'
+    + (andr ? '<a class="sheet-act" id="nsh-chrome" href="' + chromeIntent() + '">افتح في كروم</a>' : '')
+    + '<button class="sheet-act" id="nsh-close">تم</button>');
+  var c1 = document.getElementById('nsh-close');
+  if (c1) c1.addEventListener('click', closeSheet);
+  var c2 = document.getElementById('nsh-chrome');
+  if (c2) c2.addEventListener('click', function (e) {
+    e.preventDefault();
+    try { location.href = c2.getAttribute('href'); } catch (err) {}
+  });
+}
 function diagRows() {
   var el = player.el;
   return [
@@ -269,6 +322,7 @@ function diagRows() {
     ['المشغّل', 'paused ' + (el.paused ? 'yes' : 'no') + ' · muted ' + (el.muted ? 'yes' : 'no')
       + ' · vol ' + (el.volume || 0).toFixed(1)],
     ['الخطأ', diagErr()],
+    ['المحرك', 'in-dom ' + (player.el.isConnected ? 'yes' : 'no') + ' · ctx ' + (actx ? actx.state : 'none')],
     ['الوضع', diagMode()],
     ['الأحداث', diagLog.slice(-3).join(' · ') || '—']
   ];
@@ -1514,8 +1568,11 @@ function renderSettings(app) {
     }).join('') + '</div>'
     + '<div class="card"><div class="set"><div><div class="set-t">تشخيص الصوت</div>'
     + '<div class="set-s">اضغط «جرّب» واقرأ الأسطر لو الصوت ما اشتغلش</div></div>'
-    + '<button class="chip" id="diagplay">جرّب</button></div>'
-    + '<div class="diag" id="diag"></div></div>'
+    + '<div class="diag-btns"><button class="chip" id="diaghelp">مش سامع؟</button>'
+    + '<button class="chip" id="diagbeep">نغمة</button>'
+    + '<button class="chip" id="diagplay">آية</button></div></div>'
+    + '<div class="diag" id="diag"></div>'
+    + '<div class="diag-note">سمعت النغمة وما سمعتش الآية؟ المشكلة في ملف الصوت. ما سمعتش الاتنين؟ يبقى صوت الموقع محجوب في كروم أو مخرج صوت التطبيق — اضغط «مش سامع؟».</div></div>'
     + offlineCard()
     + '<div class="card"><div class="about" id="about"><b>عن التطبيق</b>'
     + '<div class="about-credit">إعداد وتطوير: د. عمرو الغفاري</div>'
@@ -1530,10 +1587,20 @@ function renderSettings(app) {
     + aboutRow('المحتوى', '١١٤ سورة · ٦٢٣٦ آية · ٣٠ جزءًا · ٦٠٤ صفحات')
     + '</div>'
     + '<div class="about-note">بقية التطبيق يعمل أوفلاين بالكامل، وكل حفظك على جهازك.</div></div></div>'
+    + (/Android/i.test(navigator.userAgent || '')
+        ? '<div class="card"><a class="set" id="openchrome" href="' + chromeIntent() + '" style="width:100%;text-align:right;display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none">'
+          + '<span><span class="set-t">الصوت مش شغال في التطبيق؟</span>'
+          + '<span class="set-s">افتح نفس الصفحة في كروم — الصوت شغال هناك</span></span>'
+          + '<span class="row-end">افتح في كروم</span></a></div>'
+        : '')
     + '<div class="card"><button class="set" id="cleardata" style="width:100%;text-align:right">'
     + '<span class="danger">مسح كل البيانات المحفوظة</span><span class="row-end">' + ICON.trash + '</span></button></div>'
     + '</main>';
   paintDiag();
+  var dhelp = document.getElementById('diaghelp');
+  if (dhelp) dhelp.addEventListener('click', noSoundHelp);
+  var dbeep = document.getElementById('diagbeep');
+  if (dbeep) dbeep.addEventListener('click', beepTest);
   var dplay = document.getElementById('diagplay');
   if (dplay) dplay.addEventListener('click', function () {
     playAyah(1, 1, true);
@@ -1558,6 +1625,12 @@ function renderSettings(app) {
     if (rb) { S.reciter = rb.dataset.rec; LS.set('q.reciter', S.reciter); renderSettings(app); toast('تم اختيار ' + reciter().name); return; }
     var tb = e.target.closest('[data-tfs]');
     if (tb) { S.tfs = parseInt(tb.dataset.tfs, 10); LS.set('q.tfs', S.tfs); renderSettings(app); toast('التفسير الافتراضي: ' + tafsirSel().short); return; }
+  });
+  var oc = document.getElementById('openchrome');
+  if (oc) oc.addEventListener('click', function (e) {
+    e.preventDefault();
+    try { location.href = oc.getAttribute('href'); } catch (err) {}
+    setTimeout(function () { if (!document.hidden) toast('لو كروم ما فتحش، افتح اللينك من المتصفح'); }, 1600);
   });
   var dlg = document.getElementById('dlgo');
   if (dlg) dlg.addEventListener('click', function () { startDownload(app); });
