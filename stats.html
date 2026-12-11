@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>أرقام هداية</title>
+<meta name="theme-color" content="#16353e">
+<meta name="color-scheme" content="light dark">
+<script>
+(function(){try{var t=localStorage.getItem("q.theme");t=t?JSON.parse(t):"auto";var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");var m=document.querySelector("meta[name=theme-color]");if(m)m.setAttribute("content",d?"#0b100e":"#16353e");}catch(e){}})();
+</script>
+<link rel="icon" sizes="48x48" href="icons/5-hidaya7-favicon-48.png">
+<link rel="stylesheet" href="app.css">
+<style>
+.stats{max-width:560px;margin:0 auto;padding:26px 18px 40px}
+.stats-head{text-align:center;margin-bottom:22px}
+.stats-brand{font-family:var(--quran);font-size:1.5rem;color:var(--accent);line-height:1.6}
+.stats-title{font-family:var(--sans);font-size:1.18rem;font-weight:700;margin-top:4px}
+.stats-sub{color:var(--muted);font-size:.82rem;margin-top:6px;line-height:1.7}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 14px;box-shadow:var(--shadow);text-align:center}
+.stat-k{color:var(--muted);font-size:.78rem;font-weight:600;line-height:1.6}
+.stat-v{font-family:var(--ui);font-weight:700;font-size:1.7rem;line-height:1.5;margin-top:6px;color:var(--accent);font-variant-numeric:tabular-nums}
+.stat-v small{font-size:.72rem;font-weight:600;color:var(--muted);display:block;margin-top:2px}
+.stats-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.stats-btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 18px;font-size:.84rem;font-weight:600}
+.stats-btn:active{background:var(--accent-soft)}
+.stats-time{color:var(--muted);font-size:.76rem}
+.stats-note{color:var(--muted);font-size:.76rem;line-height:1.9;margin-top:18px;text-align:center;border-top:1px solid var(--line);padding-top:14px}
+.stats-note b{color:var(--ink);font-weight:600}
+.stats-err{background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:.8rem;margin-top:14px;text-align:center;line-height:1.7}
+</style>
+</head>
+<body class="no-tabs">
+<main class="stats">
+  <header class="stats-head">
+    <div class="stats-brand">هداية</div>
+    <h1 class="stats-title">أرقام التطبيق</h1>
+    <p class="stats-sub">عدد مرات فتح التطبيق، وعدد اللي ثبّتوه فعلاً على أجهزتهم</p>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-k">إجمالي الفتحات</div>
+      <div class="stat-v" id="v-opens">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-k">إجمالي التثبيت</div>
+      <div class="stat-v" id="v-installs">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-k">فتحات النهارده</div>
+      <div class="stat-v" id="v-opens-today">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-k">تثبيت النهارده</div>
+      <div class="stat-v" id="v-installs-today">—</div>
+    </div>
+  </section>
+
+  <div class="stats-bar">
+    <button class="stats-btn" id="refresh" type="button">تحديث الأرقام</button>
+    <span class="stats-time" id="updated"></span>
+  </div>
+  <div id="err"></div>
+
+  <p class="stats-note">
+    الفتحة بتتحسب مرة واحدة لكل زيارة، والتثبيت مرة واحدة لكل جهاز.<br>
+    <b>من غير كوكيز ومن غير أي بيانات شخصية</b> — أرقام مجمّعة بس.
+  </p>
+</main>
+
+<script>
+(function () {
+  var API = 'https://abacus.jasoncameron.dev/get/hidaya-app/';
+  var els = {
+    opens: document.getElementById('v-opens'),
+    installs: document.getElementById('v-installs'),
+    opensToday: document.getElementById('v-opens-today'),
+    installsToday: document.getElementById('v-installs-today'),
+    updated: document.getElementById('updated'),
+    err: document.getElementById('err'),
+    refresh: document.getElementById('refresh')
+  };
+
+  function day() {
+    var d = new Date();
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+  }
+
+  function fmt(n) {
+    if (n === null || typeof n !== 'number') return '—';
+    return n.toLocaleString('en-US');
+  }
+
+  /* 0 لو الإحصائية لسه مفيش عليها ولا فتحة، null لو الخدمة نفسها مش رادة */
+  function get(key) {
+    return fetch(API + key, {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer'
+    }).then(function (r) {
+      if (r.status === 404) return 0;
+      if (!r.ok) return null;
+      return r.json().then(function (j) {
+        return (j && typeof j.value === 'number') ? j.value : 0;
+      }, function () { return null; });
+    })['catch'](function () { return null; });
+  }
+
+  function render(key, el, value) {
+    el.textContent = fmt(value);
+    el.setAttribute('data-k', key);
+  }
+
+  function load() {
+    els.refresh.disabled = true;
+    els.refresh.textContent = 'بيحدّث…';
+    els.err.innerHTML = '';
+    var d = day();
+    Promise.all([
+      get('opens'),
+      get('installs'),
+      get('opens-' + d),
+      get('installs-' + d)
+    ]).then(function (v) {
+      render('opens', els.opens, v[0]);
+      render('installs', els.installs, v[1]);
+      render('opens-today', els.opensToday, v[2]);
+      render('installs-today', els.installsToday, v[3]);
+      var down = 0;
+      for (var i = 0; i < v.length; i++) if (v[i] === null) down++;
+      if (down === v.length) {
+        els.err.innerHTML = '<div class="stats-err">خدمة الأرقام مش متاحة دلوقتي. جرّب «تحديث» بعد شوية.</div>';
+        els.updated.textContent = 'آخر محاولة: ' + new Date().toLocaleTimeString('ar-EG');
+      } else {
+        els.updated.textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      }
+      els.refresh.disabled = false;
+      els.refresh.textContent = 'تحديث الأرقام';
+    })['catch'](function () {
+      els.err.innerHTML = '<div class="stats-err">خدمة الأرقام مش متاحة دلوقتي. جرّب «تحديث» بعد شوية.</div>';
+      els.refresh.disabled = false;
+      els.refresh.textContent = 'تحديث الأرقام';
+    });
+  }
+
+  els.refresh.addEventListener('click', load);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') load();
+  });
+  load();
+})();
+</script>
+</body>
+</html>
