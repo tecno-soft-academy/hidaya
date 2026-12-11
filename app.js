@@ -9,7 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
-var APP_VER = 'hidaya-v13';
+var APP_VER = 'hidaya-v14';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -678,6 +678,21 @@ function renderPage(app, n) {
 }
 
 /* ---------- قارئ السورة ---------- */
+/* لفظ الجلالة: تمييز الكلمة بلون أحمر غامق داخل الآيات */
+function stripDi(t) {
+  return String(t).replace(/[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627');
+}
+var JALAL_RE = /^(\u0648|\u0641|\u0628|\u0644|\u062A|\u0643)?\u0627?\u0644\u0644\u0647\u0645?$/;
+function jalalHTML(txt) {
+  var parts = String(txt).split(' ');
+  return parts.map(function (w) {
+    var bare = stripDi(w);
+    if (bare && JALAL_RE.test(bare)) return '<span class="jalal">' + esc(w) + '</span>';
+    return esc(w);
+  }).join(' ');
+}
+
 function renderReader(app, s, a) {
   var su = sura(s);
   var fi = su.start + (a ? a - 1 : 0);
@@ -692,8 +707,8 @@ function renderReader(app, s, a) {
   for (var i = 1; i <= su.ayas; i++) {
     var txt = T[su.start + i - 1];
     var cut = txt.lastIndexOf(' ');
-    var head2 = cut > 0 ? esc(txt.slice(0, cut)) + ' ' : '';
-    var tail = cut > 0 ? esc(txt.slice(cut + 1)) : esc(txt);
+    var head2 = cut > 0 ? jalalHTML(txt.slice(0, cut)) + ' ' : '';
+    var tail = cut > 0 ? jalalHTML(txt.slice(cut + 1)) : jalalHTML(txt);
     buf.push('<span class="v" id="a' + i + '" data-a="' + i + '">' + head2
       + '<span class="tail">' + tail + '<span class="aya">' + ar(i) + '</span></span></span> ');
   }
