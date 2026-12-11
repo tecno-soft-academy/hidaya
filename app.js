@@ -9,7 +9,7 @@ function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
-var APP_VER = 'hidaya-v10';
+var APP_VER = 'hidaya-v12';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -397,7 +397,7 @@ function renderHome(app) {
     } else if (S.tab === 'pages') {
       list.innerHTML = '<div class="list">' + PAGES.map(function (p) {
         var loc = locate(p.fi);
-        return '<button class="row" data-href="#/p/' + p.n + '">'
+        return '<button class="row" data-href="#/s/' + loc.s + '/' + loc.a + '">'
           + '<span class="diamond"><span>' + ar(p.n) + '</span></span>'
           + '<span><span class="row-name">صفحة ' + ar(p.n) + '</span>'
           + '<span class="row-sub">' + esc(sura(loc.s).name) + ' · آية ' + ar(loc.a) + '</span></span>'
@@ -683,6 +683,10 @@ function renderReader(app, s, a) {
   var fi = su.start + (a ? a - 1 : 0);
   var body = '';
   if (s !== 1 && s !== 9) body += '<div class="basmala">' + esc(M.basmala) + '</div>';
+  var curA = (S.last && S.last.s === s && S.last.a) ? S.last.a : (a || 1);
+  var curP = pageOf(flatIndex(s, curA));
+  body += '<div class="pgbar"><button class="pgchip" id="opg">' + ICON.book
+    + '<span id="opgtxt">صفحة المصحف · ص ' + ar(curP) + '</span></button></div>';
   body += '<div class="verses" id="verses">';
   var buf = [];
   for (var i = 1; i <= su.ayas; i++) {
@@ -709,6 +713,40 @@ function renderReader(app, s, a) {
     if (history.length > 1) history.back(); else location.hash = '#/';
   });
   $('#aa').addEventListener('click', openReadSheet);
+  var opg = document.getElementById('opg');
+  function chipText() {
+    var av = (S.last && S.last.s === s && S.last.a) ? S.last.a : (a || 1);
+    var t = 'صفحة المصحف · ص ' + ar(pageOf(flatIndex(s, av)));
+    var el = document.getElementById('opgtxt');
+    if (el && el.textContent !== t) el.textContent = t;
+  }
+  if (opg) opg.addEventListener('click', function () {
+    var av = (S.last && S.last.s === s && S.last.a) ? S.last.a : (a || 1);
+    location.hash = '#/p/' + pageOf(flatIndex(s, av));
+  });
+  window.addEventListener('scroll', chipText, { passive: true });
+  setTimeout(chipText, 400);
+  function isMarkedA(x) { return S.marks.some(function (m) { return m.s === s && m.a === x; }); }
+  function paintAyaMarks() {
+    Array.prototype.forEach.call(document.querySelectorAll('#verses .aya'), function (el) {
+      var v = el.closest('.v');
+      if (!v) return;
+      el.classList.toggle('aya-on', isMarkedA(parseInt(v.dataset.a, 10)));
+    });
+  }
+  function toggleMarkA(x) {
+    if (isMarkedA(x)) {
+      removeMark(s, x); toast('أُزيلت العلامة');
+    } else {
+      S.marks.unshift({ id: Date.now(), s: s, a: x, p: pageOf(flatIndex(s, x)), m: 's',
+        name: 'سورة ' + su.name + ' · آية ' + ar(x), ts: Date.now() });
+      LS.set('q.marks', S.marks);
+      toast('وقفت هنا · سورة ' + su.name + ' · آية ' + ar(x));
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+    paintAyaMarks();
+  }
+  paintAyaMarks();
   fitHeader();
   Array.prototype.forEach.call(app.querySelectorAll('[data-go]'), function (b) {
     b.addEventListener('click', function () { location.hash = b.dataset.go; });
@@ -738,6 +776,12 @@ function renderReader(app, s, a) {
   vs.addEventListener('pointercancel', function () { clearTimeout(timer); });
   vs.addEventListener('click', function (e) {
     if (window.__vsSuppress && Date.now() < window.__vsSuppress) return;
+    var ay = e.target.closest ? e.target.closest('.aya') : null;
+    if (ay) {
+      var pv = ay.closest('.v');
+      if (pv) toggleMarkA(parseInt(pv.dataset.a, 10));
+      return;
+    }
     var v = e.target.closest ? e.target.closest('.v') : null;
     if (v) openTafsir(s, +v.dataset.a, tafsirSel().id);
   });
