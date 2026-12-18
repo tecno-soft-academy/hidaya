@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v35';
+var APP_VER = 'hidaya-v36';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -539,7 +539,8 @@ function ptClock(h) { return ar(PR.hhmm(h)); }
 function ptHMS(ms) {
   var s = Math.max(0, Math.floor(ms / 1000));
   var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
-  return ar(('0' + h).slice(-2)) + ':' + ar(('0' + m).slice(-2)) + ':' + ar(('0' + ss).slice(-2));
+  /* الساعة من غير صفر في الأول: «٠٩:٥٥» كانت بتتقري كأنها رقم سالب */
+  return ar(h + ':' + ('0' + m).slice(-2) + ':' + ('0' + ss).slice(-2));
 }
 function ptDayLabel(d) {
   var today = new Date();
@@ -561,6 +562,7 @@ function ptAudio() {
 }
 function ptBan(on) {
   var b = document.getElementById('ptban');
+  if (document.body) document.body.classList.toggle('pt-playing', !!on);
   if (!on) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
   if (b) return;
   b = document.createElement('div');
@@ -692,6 +694,7 @@ function renderPrayer(app) {
     + '<div class="pt-hero">'
     + '<div class="pt-hero-l">الصلاة القادمة</div>'
     + '<div class="pt-hero-n" id="ptnextname">' + nx.name + '</div>'
+    + '<div class="pt-hero-cap">متبقي على الأذان</div>'
     + '<div class="pt-hero-cd" id="ptcd">' + ptHMS(nx.ts - now) + '</div>'
     + '<div class="pt-hero-t" id="ptnextat">' + (nx.tomorrow ? 'غدًا · ' : '') + ptClock(ptNextHours(nx)) + '</div>'
     + '</div>'
