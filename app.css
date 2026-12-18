@@ -780,7 +780,7 @@ html[data-theme="dark"] .qb-warn{color:#e59a86}
 .pt-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .pt-row:last-child{border-bottom:0}
 .pt-nm{flex:1;font-family:var(--ui);font-size:.97rem;font-weight:600;color:var(--ink)}
-.pt-tm{font-family:var(--ui);font-size:1rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.pt-tm{font-family:var(--ui);font-size:1rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pt-bell{display:grid;place-items:center;width:18px}
 .pt-bell svg{width:17px;height:17px;stroke:var(--accent);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
 .pt-bell.off{opacity:.16}

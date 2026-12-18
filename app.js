@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v38';
+var APP_VER = 'hidaya-v39';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -536,6 +536,15 @@ function ptNext(now) {
   return n;
 }
 function ptClock(h) { return ar(PR.hhmm(h)); }
+/* الوقت بنظام ١٢ ساعة مع ص/م — من غير صفر في الأول عشان النقطة ما تتقريش كشرطة */
+function ptTime12(h) {
+  var mm = PR.minutes(h);
+  var hh = Math.floor(mm / 60) % 24, mi = mm % 60;
+  var suf = hh < 12 ? 'ص' : 'م';
+  var h12 = hh % 12;
+  if (h12 === 0) h12 = 12;
+  return ar(h12) + ':' + ar(('0' + mi).slice(-2)) + '\u00a0' + suf;
+}
 function ptHMS(ms) {
   var s = Math.max(0, Math.floor(ms / 1000));
   var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
@@ -616,7 +625,7 @@ document.addEventListener('keydown', ptUnlock, true);
 
 function ptNotify(k) {
   var name = PR.NAMES[k];
-  var body = 'حان الآن وقت صلاة ' + name + ' حسب توقيت ' + ptLoc().label + '.';
+  var body = 'حان الآن وقت صلاة ' + name + ' · ' + ptTime12(ptToday().hours[k]) + ' حسب توقيت ' + ptLoc().label + '.';
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     if (navigator.serviceWorker && navigator.serviceWorker.ready) {
@@ -681,7 +690,7 @@ function ptPaintCd() {
   var nm = document.getElementById('ptnextname');
   if (nm) nm.textContent = nx.name;
   var at = document.getElementById('ptnextat');
-  if (at) at.textContent = (nx.tomorrow ? 'غدًا · ' : '') + ptClock(ptNextHours(nx));
+  if (at) at.textContent = (nx.tomorrow ? 'غدًا · ' : '') + ptTime12(ptNextHours(nx));
 }
 function ptLeave() { if (PT.timer) { clearInterval(PT.timer); PT.timer = 0; } }
 function renderPrayer(app) {
@@ -692,7 +701,7 @@ function renderPrayer(app) {
     var bell = k === 'sunrise' ? '' : '<span class="pt-bell' + ((PT.on && PT.per[k] !== false) ? '' : ' off') + '">' + ICON.bell + '</span>';
     rows += '<div class="pt-row' + (isNext ? ' on' : '') + '" data-ptrow="' + k + '">'
       + '<span class="pt-nm">' + PR.NAMES[k] + '</span>'
-      + '<span class="pt-tm">' + ptClock(t.hours[k]) + '</span>' + bell + '</div>';
+      + '<span class="pt-tm">' + ptTime12(t.hours[k]) + '</span>' + bell + '</div>';
   });
   app.innerHTML = '<header class="topbar solid"><div class="brand">'
     + '<div class="brand-title">مواقيت الصلاة</div>'
@@ -703,7 +712,7 @@ function renderPrayer(app) {
     + '<div class="pt-hero-n" id="ptnextname">' + nx.name + '</div>'
     + '<div class="pt-hero-cap">متبقي على الأذان</div>'
     + '<div class="pt-hero-cd" id="ptcd">' + ptHMS(nx.ts - now) + '</div>'
-    + '<div class="pt-hero-t" id="ptnextat">' + (nx.tomorrow ? 'غدًا · ' : '') + ptClock(ptNextHours(nx)) + '</div>'
+    + '<div class="pt-hero-t" id="ptnextat">' + (nx.tomorrow ? 'غدًا · ' : '') + ptTime12(ptNextHours(nx)) + '</div>'
     + '</div>'
     + '<div class="card pt-list">' + rows + '</div>'
     + '<div class="card">'
@@ -827,11 +836,11 @@ function ptCard() {
     var on = PT.per[k] !== false;
     return '<button class="set pt-per" data-ptper="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="width:100%;text-align:right">'
       + '<span><span class="set-t">' + PR.NAMES[k] + '</span>'
-      + '<span class="set-s">' + ptClock(t.hours[k]) + '</span></span>'
+      + '<span class="set-s">' + ptTime12(t.hours[k]) + '</span></span>'
       + '<span class="pt-sw" aria-hidden="true"><i></i></span></button>';
   }).join('');
   return '<div class="card"><div class="set"><div><div class="set-t">مواقيت الصلاة</div>'
-    + '<div class="set-s">' + esc(L.label) + ' · ' + esc(ptMethod().short) + ' · ' + nx.name + ' ' + ptClock(t.hours[nx.tomorrow ? 'fajr' : nx.key]) + '</div></div>'
+    + '<div class="set-s">' + esc(L.label) + ' · ' + esc(ptMethod().short) + ' · ' + nx.name + ' ' + ptTime12(t.hours[nx.tomorrow ? 'fajr' : nx.key]) + '</div></div>'
     + '<span class="row-end">' + ICON.clock + '</span></div>'
     + '<a class="set pt-lnk" href="#/prayer" style="width:100%;text-align:right;text-decoration:none;color:inherit">'
     + '<span><span class="set-t">افتح شاشة المواقيت</span><span class="set-s">المواقيت والعد التنازلي للصلاة القادمة</span></span>'
