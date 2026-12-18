@@ -1975,9 +1975,9 @@ function qbOnOrient(e) {
   h = qbNorm(h + so);
   if (QB.h == null) { QB.h = h; QB.ht = h; }
   else {
-    var d = ((h - QB.ht + 540) % 360) - 180;   /* أقصر قوس */
     QB.ht = h;
-    QB.h = qbNorm(QB.h + d * 0.28);
+    var d = ((QB.ht - QB.h + 540) % 360) - 180;   /* أقصر قوس من القراءة الحالية */
+    QB.h = qbNorm(QB.h + d * 0.35);
   }
   var g = document.getElementById('qbdialg');
   if (g) g.setAttribute('transform', 'rotate(' + (-QB.h).toFixed(1) + ' 150 150)');
