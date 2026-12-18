@@ -418,6 +418,63 @@ body.has-player.no-tabs #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 100
 .hcard-acts button{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
 .hcard-acts button:hover{background:var(--accent-soft);color:var(--accent)}
 .hcard-acts svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== أذكار الصباح والمساء ===== */
+.adk-src{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:14px 16px;margin:14px 0 12px;
+  font-family:var(--ui);font-size:.8rem;line-height:1.95;color:var(--muted);
+}
+.adk-src b{color:var(--ink);font-weight:700;font-size:.86rem}
+.adk-src a{color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.adk-seg{
+  display:flex;gap:6px;padding:5px;border-radius:14px;
+  background:var(--accent-soft);margin-bottom:10px;
+}
+.adk-seg a{
+  flex:1;text-align:center;padding:9px 6px;border-radius:11px;
+  font-family:var(--ui);font-size:.95rem;font-weight:600;color:var(--muted);
+  transition:background .18s ease,color .18s ease;
+}
+.adk-seg a.on{background:var(--card);color:var(--accent);box-shadow:var(--shadow)}
+.adk-hint{
+  font-family:var(--ui);font-size:.76rem;font-weight:600;color:var(--muted);
+  padding:0 4px 10px;
+}
+#out .adk{margin-bottom:14px}
+.adk-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.adk-no{font-family:var(--ui);font-size:.7rem;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.adk-count{
+  font-family:var(--ui);font-size:.74rem;font-weight:700;color:var(--accent);
+  background:var(--accent-soft);border-radius:999px;padding:3px 11px;line-height:1.6;
+  flex:none;
+}
+.adk-text{
+  font-family:'Noto Sans Arabic',system-ui,'Segoe UI',Tahoma,Arial,sans-serif;
+  font-size:19px;line-height:2.15;font-weight:400;text-align:right;
+  letter-spacing:0;word-spacing:0;color:var(--ink);overflow-wrap:break-word;
+}
+.adk-eve{
+  margin-top:11px;padding:9px 12px;border-radius:12px;background:var(--accent-soft);
+  font-family:'Noto Sans Arabic',system-ui,'Segoe UI',Tahoma,Arial,sans-serif;
+  font-size:16px;line-height:2;color:var(--ink);
+}
+.adk-eve span{
+  display:block;font-family:var(--ui);font-size:.7rem;font-weight:700;
+  color:var(--accent);margin-bottom:1px;
+}
+.adk-fadl{
+  margin-top:15px;font-family:var(--ui);font-size:.78rem;line-height:1.95;color:var(--muted);
+}
+.adk-fadl b{color:var(--ink);font-weight:700}
+.adk-ref{
+  margin-top:12px;padding-top:10px;border-top:1px solid var(--line);
+  font-family:var(--ui);font-size:.75rem;line-height:1.9;color:var(--muted);
+}
+.adk-ref b{
+  display:block;color:var(--accent);font-weight:700;font-size:.72rem;margin-bottom:2px;
+}
+html[data-theme="dark"] .adk-seg a.on{background:var(--card);color:var(--accent)}
 .sheet-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;color:var(--ink);outline:none;text-align:right}
 .sheet-input:focus{border-color:var(--accent)}
 
@@ -516,17 +573,18 @@ body.has-player .fab-mark{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom,
 /* ===== أيقونات ملوّنة + حركة خفيفة ===== */
 :root{
   --ic-mushaf:#2f7d5b; --ic-hadith:#b8862f; --ic-dua:#2a8f8f;
-  --ic-mark:#7a5ea8; --ic-set:#4a6b8a;
+  --ic-adhkar:#c98a3c; --ic-mark:#7a5ea8; --ic-set:#4a6b8a;
 }
 html[data-theme="dark"]{
   --ic-mushaf:#5bbd93; --ic-hadith:#dcb05e; --ic-dua:#5cc4c4;
-  --ic-mark:#a893d6; --ic-set:#7fa3c4;
+  --ic-adhkar:#e2b06a; --ic-mark:#a893d6; --ic-set:#7fa3c4;
 }
 #tabbar a:nth-child(1){--ic:var(--ic-mushaf)}
 #tabbar a:nth-child(2){--ic:var(--ic-hadith)}
 #tabbar a:nth-child(3){--ic:var(--ic-dua)}
-#tabbar a:nth-child(4){--ic:var(--ic-mark)}
-#tabbar a:nth-child(5){--ic:var(--ic-set)}
+#tabbar a:nth-child(4){--ic:var(--ic-adhkar)}
+#tabbar a:nth-child(5){--ic:var(--ic-mark)}
+#tabbar a:nth-child(6){--ic:var(--ic-set)}
 #tabbar a svg{
   stroke:var(--ic,currentColor);opacity:.62;
   transition:opacity .18s ease,transform .18s ease;
@@ -536,6 +594,7 @@ html[data-theme="dark"]{
 #tabbar a:nth-child(3) svg{animation-delay:.06s}
 #tabbar a:nth-child(4) svg{animation-delay:.09s}
 #tabbar a:nth-child(5) svg{animation-delay:.12s}
+#tabbar a:nth-child(6) svg{animation-delay:.15s}
 #tabbar a[aria-current="page"]{color:var(--ic)}
 #tabbar a[aria-current="page"] svg{opacity:1;transform:scale(1.1);animation:tabPop .2s ease-out both}
 @keyframes icIn{from{opacity:0;transform:translateY(4px) scale(.92)}to{opacity:.92;transform:none}}

@@ -3,14 +3,14 @@
 'use strict';
 
 var M = window.QURAN_META, T = window.QURAN_TEXT;
-var HAD = window.HADITH || [], DUA = window.DUAS || [];
+var HAD = window.HADITH || [], DUA = window.DUAS || [], ADK = window.ADHKAR || { meta: {}, items: [] };
 var AR = '٠١٢٣٤٥٦٧٨٩';
 function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
 function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v32';
+var APP_VER = 'hidaya-v33';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -438,6 +438,7 @@ var NAV = [
   { href: '#/', label: 'المصحف', icon: ICON.grid, match: ['home'] },
   { href: '#/hadith', label: 'أحاديث', icon: ICON.book, match: ['hadith'] },
   { href: '#/duas', label: 'أدعية', icon: ICON.dua, match: ['duas'] },
+  { href: '#/adhkar', label: 'أذكار', icon: ICON.sun, match: ['adhkar'] },
   { href: '#/marks', label: 'المفضلة', icon: ICON.mark, match: ['marks'] },
   { href: '#/settings', label: 'الإعدادات', icon: ICON.sliders, match: ['settings'] }
 ];
@@ -491,6 +492,7 @@ function render() {
   if (parts[0] === 'settings') { renderTabbar('settings'); renderSettings(app); document.title = 'الإعدادات'; return; }
   if (parts[0] === 'hadith') { renderTabbar('hadith'); renderHadith(app); document.title = 'أحاديث'; return; }
   if (parts[0] === 'duas') { renderTabbar('duas'); renderDuas(app); document.title = 'أدعية'; return; }
+  if (parts[0] === 'adhkar') { renderTabbar('adhkar'); renderAdhkar(app, parts[1]); document.title = 'أذكار الصباح والمساء'; return; }
   renderTabbar('home');
   renderHome(app);
   document.title = 'هداية — القرآن الكريم';
@@ -1452,7 +1454,7 @@ function renderMarks(app) {
 var OFFLINE_CACHE = 'nur-offline';
 var OFFLINE_ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
-  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/mushaf.js',
+  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/adhkar.js', './data/mushaf.js',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './icons/2-hidaya7-192.png', './icons/1-hidaya7-512.png', './icons/3-hidaya7-maskable-512.png',
@@ -1730,6 +1732,66 @@ function renderDuas(app) {
   });
   inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(draw, 140); });
   draw();
+}
+
+/* ---------- أذكار الصباح والمساء ---------- */
+function adkMode() {
+  var h = new Date().getHours();
+  return (h >= 4 && h < 15) ? 'sabah' : 'masa';
+}
+function renderAdhkar(app, sub) {
+  var meta = ADK.meta || {}, all = ADK.items || [];
+  var mode = (sub === 'sabah' || sub === 'masa') ? sub : adkMode();
+  var isMasa = mode === 'masa';
+  var list = all.filter(function (d) {
+    return d.period === 'both' || d.period === (isMasa ? 'evening' : 'morning');
+  });
+  app.innerHTML = '<header class="topbar solid"><div class="brand">'
+    + '<div class="brand-title">أذكار الصباح والمساء</div>'
+    + '<div class="brand-sub">' + ar(all.length) + ' ذكرًا · من «حصن المسلم»</div></div></header>'
+    + '<main class="shell">'
+    + '<div class="adk-src">'
+    + '<b>' + esc(meta.book || '') + '</b><br>'
+    + esc(meta.author || '') + ' · الفصل ' + esc(meta.chapter || '') + '<br>'
+    + 'البنود ' + esc(meta.items || '') + ' · ص ' + esc(meta.pages || '')
+    + '<br>النص والتخريج كما في الطبعة المنشورة، ومع كل ذكر رقم الحديث في مصدره وحكم المؤلف على الإسناد.'
+    + (meta.url ? '<br><a href="' + esc(meta.url) + '" target="_blank" rel="noopener">صفحة الكتاب في المكتبة الشاملة</a>' : '')
+    + '</div>'
+    + '<nav class="adk-seg">'
+    + '<a href="#/adhkar/sabah"' + (isMasa ? '' : ' class="on"') + '>الصباح</a>'
+    + '<a href="#/adhkar/masa"' + (isMasa ? ' class="on"' : '') + '>المساء</a>'
+    + '</nav>'
+    + '<div class="adk-hint">' + ar(list.length) + ' ذكرًا في أذكار ' + (isMasa ? 'المساء' : 'الصباح') + '</div>'
+    + '<div id="out"></div></main>';
+  var out = $('#out');
+  var html = '';
+  list.forEach(function (d) {
+    html += '<article class="hcard adk" data-id="' + d.id + '">'
+      + '<div class="adk-top"><span class="adk-no">حصن المسلم · ' + esc(d.no) + '</span>'
+      + '<span class="adk-count">' + esc(d.countLabel) + '</span></div>'
+      + '<div class="adk-text">' + esc(d.text) + '</div>';
+    (d.evening || []).forEach(function (n) {
+      html += '<div class="adk-eve"><span>وإذا أمسى قال</span>«' + esc(n) + '»</div>';
+    });
+    if (d.fadl) html += '<div class="adk-fadl"><b>فضل الذكر:</b> «' + esc(d.fadl) + '»</div>';
+    html += '<div class="adk-ref"><b>التخريج</b>' + esc(d.ref) + '</div>'
+      + '<div class="hcard-foot"><span class="hcard-src">ص ' + esc(d.page) + ' · حصن المسلم</span>'
+      + '<span class="hcard-acts"><button data-copy="' + d.id + '" aria-label="نسخ">' + ICON.copy + '</button>'
+      + '<button data-share="' + d.id + '" aria-label="مشاركة">' + ICON.share + '</button></span></div>'
+      + '</article>';
+  });
+  out.innerHTML = html || '<div class="empty">لا توجد أذكار</div>';
+  out.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-copy]'), sh = e.target.closest('[data-share]');
+    if (!c && !sh) return;
+    var id = +(c || sh).dataset[(c ? 'copy' : 'share')];
+    var d = list.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    var txt = d.text;
+    (d.evening || []).forEach(function (n) { txt += '\nوإذا أمسى قال: «' + n + '»'; });
+    txt += '\n— ' + (meta.book || '') + '، ' + d.no + ' (ص ' + d.page + ')\n' + d.ref;
+    if (c) copyText(txt); else shareText(txt);
+  });
 }
 
 /* ---------- المشغل (DOM) ---------- */
