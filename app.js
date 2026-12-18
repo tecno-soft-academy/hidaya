@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v34';
+var APP_VER = 'hidaya-v35';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -421,7 +421,9 @@ var ICON = {
   dua: '<svg viewBox="0 0 24 24"><circle cx="12" cy="3.7" r="1.25"/><circle cx="17.1" cy="5.9" r="1.25"/><circle cx="19.3" cy="10.5" r="1.25"/><circle cx="17.5" cy="15.3" r="1.25"/><circle cx="13.2" cy="17.3" r="1.25"/><circle cx="8.6" cy="15.7" r="1.25"/><circle cx="6" cy="11.2" r="1.25"/><circle cx="7.5" cy="6.4" r="1.25"/><path d="M11.4 18.4v2.2"/><circle cx="12" cy="21.8" r="1.35"/></svg>',
   sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.4a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1.03 1.56V20a2 2 0 11-4 0v-.11a1.7 1.7 0 00-1.11-1.56 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.56-1.03H4a2 2 0 110-4h.11a1.7 1.7 0 001.56-1.11 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H10a1.7 1.7 0 001.03-1.56V4a2 2 0 114 0v.11a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V10a1.7 1.7 0 001.56 1.03H20a2 2 0 110 4h-.11a1.7 1.7 0 00-1.56 1.03z"/></svg>',
-  compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M15.3 8.7l-2 4.6-4.6 2 2-4.6z"/></svg>'
+  compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M15.3 8.7l-2 4.6-4.6 2 2-4.6z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M6.4 10a5.6 5.6 0 0 1 11.2 0c0 4.2 1.6 5.8 1.6 5.8H4.8S6.4 14.2 6.4 10z"/><path d="M10 18.6a2 2 0 0 0 4 0"/></svg>',
+  ptime: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.2 2"/></svg>'
 };
 
 /* ---------- ورقة سفلية ---------- */
@@ -441,6 +443,7 @@ var NAV = [
   { href: '#/hadith', label: 'أحاديث', icon: ICON.book, match: ['hadith'] },
   { href: '#/duas', label: 'أدعية', icon: ICON.dua, match: ['duas'] },
   { href: '#/adhkar', label: 'أذكار', icon: ICON.sun, match: ['adhkar'] },
+  { href: '#/prayer', label: 'المواقيت', icon: ICON.ptime, match: ['prayer'] },
   { href: '#/marks', label: 'المفضلة', icon: ICON.mark, match: ['marks'] },
   { href: '#/settings', label: 'الإعدادات', icon: ICON.sliders, match: ['settings'] }
 ];
@@ -470,6 +473,7 @@ function gearSheet() {
     + '<span class="set-s">' + ar(S.fs) + ' بكسل</span></div>'
     + '<div class="stepper"><button data-gfs="-2" aria-label="أصغر">−</button>'
     + '<button data-gfs="2" aria-label="أكبر">+</button></div></div>'
+    + '<a class="sheet-act" href="#/prayer">' + ICON.ptime + ' مواقيت الصلاة</a>'
     + '<a class="sheet-act" href="#/qibla">' + ICON.compass + ' اتجاه القبلة</a>'
     + '<a class="sheet-act" href="#/settings">' + ICON.sliders + ' كل الإعدادات</a>');
   var sh = $('#sheet');
@@ -492,6 +496,381 @@ document.addEventListener('click', function (e) {
   if (e.target && e.target.closest && e.target.closest('#gearbtn')) gearSheet();
 });
 
+/* ---------- مواقيت الصلاة والأذان ---------- */
+var PR = window.PRAYER;
+var PT_DEF = { lat: 30.4645, lon: 31.1848, label: 'بنها', tz: 'Africa/Cairo' };
+var PT = {
+  loc: LS.get('q.ploc', null),
+  method: LS.get('q.pmethod', 'egas'),
+  asr: LS.get('q.pasr', 'std'),
+  on: LS.get('q.adhan', true),
+  per: LS.get('q.adhanp', null) || { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
+  fired: LS.get('q.adhanf', {}) || {},
+  audio: null,
+  playing: false,
+  timer: 0
+};
+function ptMethod() { return PR.methodById(PT.method); }
+function ptLoc() {
+  var l = PT.loc;
+  if (l && typeof l.lat === 'number' && typeof l.lon === 'number') return l;
+  return { lat: PT_DEF.lat, lon: PT_DEF.lon, label: PT_DEF.label, tz: PT_DEF.tz, isDef: true };
+}
+function ptDay(off) { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate() + (off || 0)); }
+function ptFor(date) {
+  var L = ptLoc();
+  var tz = L.tz ? PR.tzOffset(L.tz, date.getFullYear(), date.getMonth() + 1, date.getDate())
+    : -date.getTimezoneOffset() / 60;
+  return PR.compute({
+    y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate(),
+    lat: L.lat, lon: L.lon, tz: tz, method: PT.method, asr: PT.asr
+  });
+}
+function ptToday() { return ptFor(ptDay(0)); }
+function ptNext(now) {
+  var t = ptToday(), n = PR.next(t, now);
+  if (!n) {
+    var tm = ptFor(ptDay(1));
+    n = { key: 'fajr', name: PR.NAMES.fajr, ts: tm.utc.fajr, tomorrow: true };
+  }
+  return n;
+}
+function ptClock(h) { return ar(PR.hhmm(h)); }
+function ptHMS(ms) {
+  var s = Math.max(0, Math.floor(ms / 1000));
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+  return ar(('0' + h).slice(-2)) + ':' + ar(('0' + m).slice(-2)) + ':' + ar(('0' + ss).slice(-2));
+}
+function ptDayLabel(d) {
+  var today = new Date();
+  var same = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+  return (same ? 'اليوم ' : '') + AR_DAYS[d.getDay()] + ' ' + ar(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()];
+}
+
+/* الأذان: ملف واحد ثابت داخل التطبيق */
+function ptAudio() {
+  if (!PT.audio) {
+    try {
+      PT.audio = new Audio('audio/adhan.mp3');
+      PT.audio.preload = 'none';
+      PT.audio.addEventListener('ended', function () { ptStopAdhan(); });
+      PT.audio.addEventListener('error', function () { ptStopAdhan(); toast('ملف الأذان مش متاح'); });
+    } catch (e) { PT.audio = null; }
+  }
+  return PT.audio;
+}
+function ptBan(on) {
+  var b = document.getElementById('ptban');
+  if (!on) { if (b && b.parentNode) b.parentNode.removeChild(b); return; }
+  if (b) return;
+  b = document.createElement('div');
+  b.id = 'ptban';
+  b.className = 'pt-ban';
+  b.innerHTML = '<span>الأذان شغال</span><button id="ptbanstop" type="button">إيقاف</button>';
+  document.body.appendChild(b);
+  var s = document.getElementById('ptbanstop');
+  if (s) s.addEventListener('click', function () { ptStopAdhan(); });
+}
+function ptStopAdhan() {
+  if (PT.audio) { try { PT.audio.pause(); PT.audio.currentTime = 0; } catch (e) {} }
+  PT.playing = false;
+  ptBan(false);
+}
+function ptPlayAdhan() {
+  var a = ptAudio();
+  if (!a) { toast('متصفحك ما بيدعمش تشغيل الصوت'); return; }
+  try { a.currentTime = 0; } catch (e) {}
+  a.volume = 1;
+  var p = a.play();
+  PT.playing = true;
+  ptBan(true);
+  if (p && p['catch']) p['catch'](function () {
+    PT.playing = false; ptBan(false);
+    toast('المتصفح منع التشغيل التلقائي — افتح التطبيق واضغط «تجربة الأذان» مرة');
+  });
+}
+/* فتح الصوت من أول لمسة، عشان الأذان يقدر يشتغل بعد كده من غير لمسة */
+function ptUnlock() {
+  var a = ptAudio();
+  if (!a) return;
+  try {
+    a.muted = true;
+    var p = a.play();
+    if (p && p.then) p.then(function () { a.pause(); a.currentTime = 0; a.muted = false; })['catch'](function () { a.muted = false; });
+    else { a.pause(); a.muted = false; }
+  } catch (e) {}
+  document.removeEventListener('pointerdown', ptUnlock, true);
+  document.removeEventListener('keydown', ptUnlock, true);
+}
+document.addEventListener('pointerdown', ptUnlock, true);
+document.addEventListener('keydown', ptUnlock, true);
+
+function ptNotify(k) {
+  var name = PR.NAMES[k];
+  var body = 'حان الآن وقت صلاة ' + name + ' حسب توقيت ' + ptLoc().label + '.';
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (reg && reg.showNotification) {
+          reg.showNotification('حان وقت ' + name, {
+            body: body, icon: 'icons/2-hidaya7-192.png', badge: 'icons/6-hidaya7-favicon-32.png',
+            tag: 'pt-' + k, dir: 'rtl', lang: 'ar'
+          });
+        }
+      })['catch'](function () {});
+    } else {
+      new Notification('حان وقت ' + name, { body: body, icon: 'icons/2-hidaya7-192.png' });
+    }
+  } catch (e) {}
+}
+function ptNotifyState() {
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission;
+}
+function ptAskNotify() {
+  if (!('Notification' in window)) { toast('المتصفح ما بيدعمش التنبيهات'); return; }
+  Notification.requestPermission().then(function (r) {
+    toast(r === 'granted' ? 'تم تفعيل تنبيهات الأذان' : 'التنبيهات مرفوضة من المتصفح');
+    if (location.hash.indexOf('settings') >= 0) renderSettings(document.getElementById('app'));
+  })['catch'](function () {});
+}
+
+/* الفحص الدوري: هل دخل وقت صلاة؟ */
+function ptTick() {
+  var now = Date.now(), t = ptToday();
+  var dk = ptDay(0).toDateString();
+  if (!PT.fired || PT.fired.d !== dk) { PT.fired = { d: dk }; LS.set('q.adhanf', PT.fired); }
+  for (var i = 0; i < PR.PRAYERS.length; i++) {
+    var k = PR.PRAYERS[i], ts = t.utc[k];
+    if (!ts) continue;
+    if (ts <= now && now - ts <= 120000 && !PT.fired[k]) {
+      PT.fired[k] = 1; LS.set('q.adhanf', PT.fired);
+      ptNotify(k);
+      if (PT.on && PT.per[k] !== false) ptPlayAdhan();
+    }
+  }
+}
+function ptInit() {
+  ptTick();
+  setInterval(ptTick, 20000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') { ptTick(); ptPaintCd(); }
+  });
+}
+
+/* ---------- شاشة المواقيت ---------- */
+function ptNextHours(nx) {
+  if (nx.tomorrow) return ptFor(ptDay(1)).hours.fajr;
+  return ptToday().hours[nx.key];
+}
+function ptPaintCd() {
+  var cd = document.getElementById('ptcd');
+  if (!cd) return;
+  var nx = ptNext(Date.now());
+  cd.textContent = ptHMS(nx.ts - Date.now());
+  var nm = document.getElementById('ptnextname');
+  if (nm) nm.textContent = nx.name;
+  var at = document.getElementById('ptnextat');
+  if (at) at.textContent = (nx.tomorrow ? 'غدًا · ' : '') + ptClock(ptNextHours(nx));
+}
+function ptLeave() { if (PT.timer) { clearInterval(PT.timer); PT.timer = 0; } }
+function renderPrayer(app) {
+  var t = ptToday(), L = ptLoc(), now = Date.now(), nx = ptNext(now);
+  var rows = '';
+  PR.KEYS.forEach(function (k) {
+    var isNext = !nx.tomorrow && nx.key === k;
+    var bell = k === 'sunrise' ? '' : '<span class="pt-bell' + ((PT.on && PT.per[k] !== false) ? '' : ' off') + '">' + ICON.bell + '</span>';
+    rows += '<div class="pt-row' + (isNext ? ' on' : '') + '" data-ptrow="' + k + '">'
+      + '<span class="pt-nm">' + PR.NAMES[k] + '</span>'
+      + '<span class="pt-tm">' + ptClock(t.hours[k]) + '</span>' + bell + '</div>';
+  });
+  app.innerHTML = '<header class="topbar solid"><div class="brand">'
+    + '<div class="brand-title">مواقيت الصلاة</div>'
+    + '<div class="brand-sub">' + esc(L.label) + ' · ' + ptDayLabel(ptDay(0)) + '</div></div>' + gearBtn() + '</header>'
+    + '<main class="shell">'
+    + '<div class="pt-hero">'
+    + '<div class="pt-hero-l">الصلاة القادمة</div>'
+    + '<div class="pt-hero-n" id="ptnextname">' + nx.name + '</div>'
+    + '<div class="pt-hero-cd" id="ptcd">' + ptHMS(nx.ts - now) + '</div>'
+    + '<div class="pt-hero-t" id="ptnextat">' + (nx.tomorrow ? 'غدًا · ' : '') + ptClock(ptNextHours(nx)) + '</div>'
+    + '</div>'
+    + '<div class="card pt-list">' + rows + '</div>'
+    + '<div class="card">'
+    + '<button class="set pt-lnk" data-ptloc="1" style="width:100%;text-align:right">'
+    + '<span><span class="set-t">المدينة</span><span class="set-s">' + esc(L.label) + (L.isDef ? ' — الافتراضي' : '') + '</span></span>'
+    + '<span class="row-end">' + ICON.compass + '</span></button>'
+    + '<button class="set pt-lnk" data-ptmeth="1" style="width:100%;text-align:right">'
+    + '<span><span class="set-t">طريقة الحساب</span><span class="set-s">' + esc(ptMethod().name) + '</span></span>'
+    + '<span class="row-end">' + ICON.sliders + '</span></button>'
+    + '<div class="set"><div><div class="set-t">الأذان التلقائي</div>'
+    + '<div class="set-s">' + (PT.on ? 'شغال — بيؤذن في كل وقت' : 'متوقف — من غير صوت') + '</div></div>'
+    + '<div class="seg" id="ptseg">'
+    + '<button data-pton="1" aria-pressed="' + (PT.on ? 'true' : 'false') + '">تشغيل</button>'
+    + '<button data-ptoff="1" aria-pressed="' + (PT.on ? 'false' : 'true') + '">إيقاف</button></div></div>'
+    + '<div class="set"><div><div class="set-t">صوت الأذان</div><div class="set-s">أذان الحرم المكي — ملف ثابت داخل التطبيق</div></div>'
+    + '<div class="diag-btns"><button class="pt-chip" data-pttest="1">تجربة</button>'
+    + '<button class="pt-chip" data-ptstop="1">إيقاف</button></div></div>'
+    + '</div>'
+    + '<div class="card"><div class="pt-note">'
+    + '<b>الأذان شغال والتطبيق مفتوح.</b> لو التطبيق مقفول أو الموبايل في وضع سكون عميق، مفيش أذان — النظام بيمنع أي صفحة ويب من تشغيل صوت في معاد محدد وهي مقفولة، وده محتاج سيرفر إشعارات. '
+    + 'تقدر تفعّل التنبيهات عشان يوصلك إشعار بالوقت والتطبيق في الخلفية.'
+    + '<div class="pt-note-act"><button class="pt-chip" data-ptnotify="1">' + ptNotifyLabel() + '</button></div>'
+    + '</div></div>'
+    + '<div class="pt-credit">الأذان: تسجيل الحرم المكي — <a href="https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm" target="_blank" rel="noopener">Seyfula Islam</a> · رخصة CC BY 3.0</div>'
+    + '</main>';
+  ptLeave();
+  PT.timer = setInterval(ptPaintCd, 1000);
+  ptWire(app);
+}
+function ptNotifyLabel() {
+  var s = ptNotifyState();
+  if (s === 'granted') return 'التنبيهات مفعّلة ✓';
+  if (s === 'denied') return 'التنبيهات مرفوضة من إعدادات المتصفح';
+  if (s === 'unsupported') return 'المتصفح ما بيدعمش التنبيهات';
+  return 'تفعيل تنبيهات الأذان';
+}
+
+/* ورقة المدن */
+function ptCitySheet() {
+  var cur = ptLoc();
+  var html = '<div class="sheet-grip"></div><div class="sheet-title">اختار المدينة</div>'
+    + '<button class="sheet-act" data-ptgps="1">' + ICON.compass + ' موقعي الحالي (GPS)</button>'
+    + '<div class="pt-cities">';
+  PR.CITIES.forEach(function (c, i) {
+    html += '<button class="pt-city' + (cur.label === c.name ? ' on' : '') + '" data-ptcity="' + i + '">' + esc(c.name) + '</button>';
+  });
+  html += '</div>';
+  openSheet(html);
+  var sh = document.getElementById('sheet');
+  if (!sh.dataset.ptwired) {
+    sh.dataset.ptwired = '1';
+    sh.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      if (e.target.closest('[data-ptgps]')) { ptUseGps(); return; }
+      var b = e.target.closest('[data-ptcity]');
+      if (!b) return;
+      var c = PR.CITIES[parseInt(b.dataset.ptcity, 10)];
+      if (!c) return;
+      PT.loc = { lat: c.lat, lon: c.lon, label: c.name, tz: c.tz };
+      LS.set('q.ploc', PT.loc);
+      closeSheet();
+      toast('المدينة: ' + c.name);
+      ptRefresh();
+    });
+  }
+}
+function ptUseGps() {
+  if (!navigator.geolocation) { toast('المتصفح ما بيدعمش تحديد الموقع'); return; }
+  toast('جاري تحديد موقعك…');
+  navigator.geolocation.getCurrentPosition(function (p) {
+    PT.loc = { lat: p.coords.latitude, lon: p.coords.longitude, label: 'موقعي الحالي', tz: null };
+    LS.set('q.ploc', PT.loc);
+    closeSheet();
+    toast('تم تحديد موقعك');
+    ptRefresh();
+  }, function (err) {
+    toast(err && err.code === 1 ? 'الموقع مرفوض — اختار مدينة من القائمة' : 'ما قدرناش نحدد موقعك — اختار مدينة');
+  }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+}
+/* ورقة طريقة الحساب */
+function ptMethodSheet() {
+  var html = '<div class="sheet-grip"></div><div class="sheet-title">طريقة الحساب</div><div class="pt-cities">';
+  PR.METHODS.forEach(function (m) {
+    html += '<button class="pt-city' + (PT.method === m.id ? ' on' : '') + '" data-ptm="' + m.id + '">'
+      + esc(m.name) + '<span class="pt-city-s">فجر ' + esc(String(m.fajr)) + '° · عشاء '
+      + (m.isha > 40 ? 'بعد المغرب ' + esc(String(m.isha)) + ' دقيقة' : esc(String(m.isha)) + '°') + '</span></button>';
+  });
+  html += '</div><div class="sheet-title" style="margin-top:14px">مذهب العصر</div><div class="seg" style="margin:0 16px 18px">'
+    + '<button data-ptasr="std" aria-pressed="' + (PT.asr !== 'hanafi' ? 'true' : 'false') + '">الجمهور</button>'
+    + '<button data-ptasr="hanafi" aria-pressed="' + (PT.asr === 'hanafi' ? 'true' : 'false') + '">الحنفي</button></div>';
+  openSheet(html);
+  var sh = document.getElementById('sheet');
+  if (!sh.dataset.ptwired2) {
+    sh.dataset.ptwired2 = '1';
+    sh.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var m = e.target.closest('[data-ptm]');
+      if (m) {
+        PT.method = m.dataset.ptm; LS.set('q.pmethod', PT.method);
+        closeSheet(); toast('طريقة الحساب: ' + ptMethod().short); ptRefresh(); return;
+      }
+      var a = e.target.closest('[data-ptasr]');
+      if (a) {
+        PT.asr = a.dataset.ptasr; LS.set('q.pasr', PT.asr);
+        closeSheet(); toast(PT.asr === 'hanafi' ? 'العصر على مذهب الحنفي' : 'العصر على مذهب الجمهور'); ptRefresh();
+      }
+    });
+  }
+}
+function ptRefresh() {
+  var h = (location.hash || '');
+  if (h.indexOf('prayer') >= 0) { render(); return; }
+  if (h.indexOf('settings') >= 0) { renderSettings(document.getElementById('app')); return; }
+  render();
+}
+
+/* كارت المواقيت في الإعدادات */
+function ptCard() {
+  var L = ptLoc(), t = ptToday(), nx = ptNext(Date.now());
+  var per = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(function (k) {
+    var on = PT.per[k] !== false;
+    return '<button class="set pt-per" data-ptper="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="width:100%;text-align:right">'
+      + '<span><span class="set-t">' + PR.NAMES[k] + '</span>'
+      + '<span class="set-s">' + ptClock(t.hours[k]) + '</span></span>'
+      + '<span class="pt-sw" aria-hidden="true"><i></i></span></button>';
+  }).join('');
+  return '<div class="card"><div class="set"><div><div class="set-t">مواقيت الصلاة</div>'
+    + '<div class="set-s">' + esc(L.label) + ' · ' + esc(ptMethod().short) + ' · ' + nx.name + ' ' + ptClock(t.hours[nx.tomorrow ? 'fajr' : nx.key]) + '</div></div>'
+    + '<span class="row-end">' + ICON.clock + '</span></div>'
+    + '<a class="set pt-lnk" href="#/prayer" style="width:100%;text-align:right;text-decoration:none;color:inherit">'
+    + '<span><span class="set-t">افتح شاشة المواقيت</span><span class="set-s">المواقيت والعد التنازلي للصلاة القادمة</span></span>'
+    + '<span class="row-end">' + ICON.next + '</span></a>'
+    + '<div class="set"><div><div class="set-t">الأذان التلقائي</div>'
+    + '<div class="set-s">' + (PT.on ? 'شغال — بيؤذن في كل وقت' : 'متوقف — من غير صوت') + '</div></div>'
+    + '<div class="seg" id="ptseg2">'
+    + '<button data-pton="1" aria-pressed="' + (PT.on ? 'true' : 'false') + '">تشغيل</button>'
+    + '<button data-ptoff="1" aria-pressed="' + (PT.on ? 'false' : 'true') + '">إيقاف</button></div></div>'
+    + per
+    + '<div class="set"><div><div class="set-t">تنبيهات الأذان</div>'
+    + '<div class="set-s">إشعار بالوقت والتطبيق في الخلفية</div></div>'
+    + '<button class="pt-chip" data-ptnotify="1">' + ptNotifyLabel() + '</button></div>'
+    + '<div class="set"><div><div class="set-t">صوت الأذان</div>'
+    + '<div class="set-s">أذان الحرم المكي — ملف ثابت</div></div>'
+    + '<div class="diag-btns"><button class="pt-chip" data-pttest="1">تجربة</button>'
+    + '<button class="pt-chip" data-ptstop="1">إيقاف</button></div></div>'
+    + '<div class="set"><button class="pt-chip" data-ptloc="1">المدينة</button>'
+    + '<button class="pt-chip" data-ptmeth="1">طريقة الحساب</button></div>'
+    + '</div>';
+}
+function ptWire(app) {
+  if (app.dataset.ptwired) return;
+  app.dataset.ptwired = '1';
+  app.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-ptloc]')) { ptCitySheet(); return; }
+    if (e.target.closest('[data-ptmeth]')) { ptMethodSheet(); return; }
+    if (e.target.closest('[data-pttest]')) { ptPlayAdhan(); return; }
+    if (e.target.closest('[data-ptstop]')) { ptStopAdhan(); return; }
+    if (e.target.closest('[data-ptnotify]')) { ptAskNotify(); return; }
+    var on = e.target.closest('[data-pton]'), off = e.target.closest('[data-ptoff]');
+    if (on || off) {
+      PT.on = !!on; LS.set('q.adhan', PT.on);
+      ptRefresh();
+      toast(PT.on ? 'الأذان التلقائي شغال' : 'الأذان التلقائي متوقف');
+      return;
+    }
+    var pb = e.target.closest('[data-ptper]');
+    if (pb) {
+      var k = pb.dataset.ptper;
+      PT.per[k] = !(PT.per[k] !== false);
+      LS.set('q.adhanp', PT.per);
+      pb.setAttribute('aria-pressed', PT.per[k] !== false ? 'true' : 'false');
+      toast(PR.NAMES[k] + (PT.per[k] !== false ? ': الأذان شغال' : ': الأذان متوقف'));
+    }
+  });
+}
+
 /* ---------- الموجّه ---------- */
 function render() {
   var h = (location.hash || '').replace(/^#/, '');
@@ -500,6 +879,7 @@ function render() {
   applyTheme();
   closeSheet();
   if (parts[0] !== 'qibla') qbStop();
+  if (parts[0] !== 'prayer') ptLeave();
   if (parts[0] === 's') {
     var sn = parseInt(parts[1], 10);
     if (!(sn >= 1 && sn <= 114)) { location.hash = '#/'; return; }
@@ -534,6 +914,7 @@ function render() {
   if (parts[0] === 'duas') { renderTabbar('duas'); renderDuas(app); document.title = 'أدعية'; return; }
   if (parts[0] === 'adhkar') { renderTabbar('adhkar'); renderAdhkar(app, parts[1]); document.title = 'أذكار الصباح والمساء'; return; }
   if (parts[0] === 'qibla') { renderTabbar('settings'); renderQibla(app); document.title = 'اتجاه القبلة'; return; }
+  if (parts[0] === 'prayer') { renderTabbar('prayer'); renderPrayer(app); document.title = 'مواقيت الصلاة'; return; }
   renderTabbar('home');
   renderHome(app);
   document.title = 'هداية — القرآن الكريم';
@@ -1595,6 +1976,7 @@ function renderSettings(app) {
     + '<span><span class="set-t">اتجاه القبلة</span>'
     + '<span class="set-s">بوصلة تشير إلى الكعبة من موقعك</span></span>'
     + '<span class="row-end">' + ICON.compass + '</span></a></div>'
+    + ptCard()
     + '<div class="card"><div class="set"><div><div class="set-t">المظهر</div>'
     + '<div class="set-s">الوضع الليلي مريح للقراءة ليلًا</div></div>'
     + '<div class="seg" id="themebtns">' + themeBtns + '</div></div>'
@@ -1632,6 +2014,7 @@ function renderSettings(app) {
     + aboutRow('الصوت', 'everyayah.com — تلاوة آية بآية (يحتاج إنترنت)')
     + aboutRow('التفسير', 'التفسير الميسر وابن كثير والسعدي — quran.com (يُحمَّل مرة واحدة ثم يبقى محفوظًا)')
     + aboutRow('تخريج الأحاديث', 'sunnah.com')
+    + aboutRow('الأذان', 'تسجيل أذان الحرم المكي — Seyfula Islam، ويكيميديا كومنز، رخصة CC BY 3.0')
     + aboutRow('المحتوى', '١١٤ سورة · ٦٢٣٦ آية · ٣٠ جزءًا · ٦٠٤ صفحات')
     + '</div>'
     + '<div class="about-note">بقية التطبيق يعمل أوفلاين بالكامل، وكل حفظك على جهازك.</div></div></div>'
@@ -1692,6 +2075,7 @@ function renderSettings(app) {
       closeSheet(); applyTheme(); renderSettings(app); toast('تم المسح');
     });
   });
+  ptWire(app);
 }
 
 /* ---------- الأحاديث ---------- */
@@ -2277,6 +2661,7 @@ window.addEventListener('appinstalled', function () { LS.set('q.installed', 1); 
 applyTheme();
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 buildPlayer();
+ptInit();
 render();
 setTimeout(showInstall, 1200);
 if ('serviceWorker' in navigator) {
