@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v37';
+var APP_VER = 'hidaya-v38';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -572,6 +572,13 @@ function ptBan(on) {
   document.body.appendChild(b);
   var s = document.getElementById('ptbanstop');
   if (s) s.addEventListener('click', function () { ptStopAdhan(); });
+  /* لو سطر حقوق الأذان ظاهر تحت الشريط، نزحزح الصفحة قدّه عشان يفضل مقروء */
+  setTimeout(function () {
+    var cr = document.querySelector('.pt-credit'), pl = document.getElementById('ptban');
+    if (!cr || !pl) return;
+    var a = pl.getBoundingClientRect(), c = cr.getBoundingClientRect();
+    if (c.bottom > a.top && c.top < a.bottom) window.scrollBy(0, c.bottom - a.top + 10);
+  }, 60);
 }
 function ptStopAdhan() {
   if (PT.audio) { try { PT.audio.pause(); PT.audio.currentTime = 0; } catch (e) {} }
