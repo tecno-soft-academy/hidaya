@@ -1,8 +1,8 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v34';
+var V = 'hidaya-v35';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './counter.js', './stats.html', './manifest.webmanifest',
-  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/adhkar.js', './data/mushaf.js', './data/markers.js',
+  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/adhkar.js', './data/mushaf.js', './data/markers.js', './data/prayer.js', './audio/adhan.mp3',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './icons/2-hidaya7-192.png', './icons/1-hidaya7-512.png', './icons/3-hidaya7-maskable-512.png', './icons/4-hidaya7-apple-touch-icon.png', './icons/5-hidaya7-favicon-48.png', './icons/6-hidaya7-favicon-32.png'
@@ -33,6 +33,11 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return; /* الصوت وغيره: شبكة فقط */
   /* أي وسائط أو طلب Range: سيب المتصفح يتعامل معاه على طول (الصوت) */
+  if (url.pathname.indexOf('/audio/adhan') >= 0) {
+    /* الأذان محفوظ مع التطبيق: يتشغّل حتى من غير إنترنت */
+    e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (r) { return r || fetch(req); }));
+    return;
+  }
   if (req.destination === 'audio' || req.destination === 'video' || req.headers.get('range')) return;
   if (SHELL.indexOf(url.pathname) >= 0 || url.pathname === SHELL_ROOT || url.pathname === SHELL_ROOT.replace(/\/$/, '')) {
     /* ملفات التطبيق: الشبكة أولًا حتى لا تبقى نسخة قديمة، والكاش عند انقطاع الشبكة */
