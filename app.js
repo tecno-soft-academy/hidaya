@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v33';
+var APP_VER = 'hidaya-v34';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -419,7 +419,9 @@ var ICON = {
   edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg>',
   aa: '<svg viewBox="0 0 24 24"><path d="M3 19l4.5-13L12 19M5 14.5h5"/><path d="M15 19l3-8 3 8M16 16.5h4"/></svg>',
   dua: '<svg viewBox="0 0 24 24"><circle cx="12" cy="3.7" r="1.25"/><circle cx="17.1" cy="5.9" r="1.25"/><circle cx="19.3" cy="10.5" r="1.25"/><circle cx="17.5" cy="15.3" r="1.25"/><circle cx="13.2" cy="17.3" r="1.25"/><circle cx="8.6" cy="15.7" r="1.25"/><circle cx="6" cy="11.2" r="1.25"/><circle cx="7.5" cy="6.4" r="1.25"/><path d="M11.4 18.4v2.2"/><circle cx="12" cy="21.8" r="1.35"/></svg>',
-  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>'
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.4a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.87-.34 1.7 1.7 0 00-1.03 1.56V20a2 2 0 11-4 0v-.11a1.7 1.7 0 00-1.11-1.56 1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.87 1.7 1.7 0 00-1.56-1.03H4a2 2 0 110-4h.11a1.7 1.7 0 001.56-1.11 1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.87.34H10a1.7 1.7 0 001.03-1.56V4a2 2 0 114 0v.11a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.87V10a1.7 1.7 0 001.56 1.03H20a2 2 0 110 4h-.11a1.7 1.7 0 00-1.56 1.03z"/></svg>',
+  compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M15.3 8.7l-2 4.6-4.6 2 2-4.6z"/></svg>'
 };
 
 /* ---------- ورقة سفلية ---------- */
@@ -453,6 +455,43 @@ function renderTabbar(active) {
   }).join('');
 }
 
+/* ---------- زر الإعدادات (ترس أحمر غامق) + الورقة السريعة ---------- */
+function gearBtn() {
+  return '<button class="icon-btn gear" id="gearbtn" aria-label="الإعدادات" title="الإعدادات">' + ICON.gear + '</button>';
+}
+function gearSheet() {
+  var themeBtns = [['auto', 'تلقائي'], ['light', 'نهاري'], ['dark', 'ليلي']].map(function (t) {
+    return '<button data-gtheme="' + t[0] + '" aria-pressed="' + (S.theme === t[0] ? 'true' : 'false') + '">' + t[1] + '</button>';
+  }).join('');
+  openSheet('<div class="sheet-grip"></div><div class="sheet-title">الإعدادات السريعة</div>'
+    + '<div class="gs"><div class="gs-l"><span class="set-t">المظهر</span></div>'
+    + '<div class="seg">' + themeBtns + '</div></div>'
+    + '<div class="gs"><div class="gs-l"><span class="set-t">حجم خط المصحف</span>'
+    + '<span class="set-s">' + ar(S.fs) + ' بكسل</span></div>'
+    + '<div class="stepper"><button data-gfs="-2" aria-label="أصغر">−</button>'
+    + '<button data-gfs="2" aria-label="أكبر">+</button></div></div>'
+    + '<a class="sheet-act" href="#/qibla">' + ICON.compass + ' اتجاه القبلة</a>'
+    + '<a class="sheet-act" href="#/settings">' + ICON.sliders + ' كل الإعدادات</a>');
+  var sh = $('#sheet');
+  if (!sh.dataset.wired) {
+    sh.dataset.wired = '1';
+    sh.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var t = e.target.closest('[data-gtheme]');
+      if (t) { S.theme = t.dataset.gtheme; LS.set('q.theme', S.theme); applyTheme(); gearSheet(); return; }
+      var f = e.target.closest('[data-gfs]');
+      if (f) {
+        S.fs = Math.max(20, Math.min(44, S.fs + parseInt(f.dataset.gfs, 10)));
+        LS.set('q.fs', S.fs); applyTheme(); gearSheet(); return;
+      }
+      if (e.target.closest('a.sheet-act')) closeSheet();
+    });
+  }
+}
+document.addEventListener('click', function (e) {
+  if (e.target && e.target.closest && e.target.closest('#gearbtn')) gearSheet();
+});
+
 /* ---------- الموجّه ---------- */
 function render() {
   var h = (location.hash || '').replace(/^#/, '');
@@ -460,6 +499,7 @@ function render() {
   var app = $('#app');
   applyTheme();
   closeSheet();
+  if (parts[0] !== 'qibla') qbStop();
   if (parts[0] === 's') {
     var sn = parseInt(parts[1], 10);
     if (!(sn >= 1 && sn <= 114)) { location.hash = '#/'; return; }
@@ -493,6 +533,7 @@ function render() {
   if (parts[0] === 'hadith') { renderTabbar('hadith'); renderHadith(app); document.title = 'أحاديث'; return; }
   if (parts[0] === 'duas') { renderTabbar('duas'); renderDuas(app); document.title = 'أدعية'; return; }
   if (parts[0] === 'adhkar') { renderTabbar('adhkar'); renderAdhkar(app, parts[1]); document.title = 'أذكار الصباح والمساء'; return; }
+  if (parts[0] === 'qibla') { renderTabbar('settings'); renderQibla(app); document.title = 'اتجاه القبلة'; return; }
   renderTabbar('home');
   renderHome(app);
   document.title = 'هداية — القرآن الكريم';
@@ -535,6 +576,7 @@ function renderHome(app) {
     + '<div class="brand"><div class="brand-title">هداية</div>'
     + '<div class="brand-sub">القرآن الكريم · ١١٤ سورة · ٦٢٣٦ آية</div></div>'
     + '<button class="icon-btn" id="gosearch" aria-label="بحث">' + ICON.search + '</button>'
+    + gearBtn()
     + '</header><main class="shell">' + cont
     + '<div class="tabs" role="tablist">'
     + tabBtn('suras', 'السور') + tabBtn('juz', 'الأجزاء') + tabBtn('pages', 'الصفحات')
@@ -1429,7 +1471,7 @@ function renderMarks(app) {
     }).join('');
   }
   app.innerHTML = '<header class="topbar solid"><div class="brand"><div class="brand-title">المفضلة</div>'
-    + '<div class="brand-sub">' + ar(S.marks.length) + ' علامة مرجعية</div></div></header>'
+    + '<div class="brand-sub">' + ar(S.marks.length) + ' علامة مرجعية</div></div>' + gearBtn() + '</header>'
     + '<main class="shell">' + body + '</main>';
   Array.prototype.forEach.call(app.querySelectorAll('[data-href]'), function (b) {
     b.addEventListener('click', function () {
@@ -1548,7 +1590,11 @@ function renderSettings(app) {
       + '<span class="row-end">' + (S.reciter === r.id ? '✓' : '') + '</span></button>';
   }).join('');
   app.innerHTML = '<header class="topbar solid"><div class="brand"><div class="brand-title">الإعدادات</div>'
-    + '<div class="brand-sub">القراءة والمظهر والصوت</div></div></header><main class="shell">'
+    + '<div class="brand-sub">القراءة والمظهر والصوت</div></div>' + gearBtn() + '</header><main class="shell">'
+    + '<div class="card"><a class="set qb-link" href="#/qibla">'
+    + '<span><span class="set-t">اتجاه القبلة</span>'
+    + '<span class="set-s">بوصلة تشير إلى الكعبة من موقعك</span></span>'
+    + '<span class="row-end">' + ICON.compass + '</span></a></div>'
     + '<div class="card"><div class="set"><div><div class="set-t">المظهر</div>'
     + '<div class="set-s">الوضع الليلي مريح للقراءة ليلًا</div></div>'
     + '<div class="seg" id="themebtns">' + themeBtns + '</div></div>'
@@ -1657,7 +1703,7 @@ function hadithSource(h) {
 function renderHadith(app) {
   var q = '';
   app.innerHTML = '<header class="topbar solid"><div class="brand"><div class="brand-title">أحاديث</div>'
-    + '<div class="brand-sub">' + ar(HAD.length) + ' حديثًا صحيحًا بتخريجه</div></div></header>'
+    + '<div class="brand-sub">' + ar(HAD.length) + ' حديثًا صحيحًا بتخريجه</div></div>' + gearBtn() + '</header>'
     + '<main class="shell"><div class="searchbar">' + ICON.search
     + '<input id="q" type="search" placeholder="ابحث في الأحاديث…" autocomplete="off" spellcheck="false"></div>'
     + '<div id="out"></div></main>';
@@ -1697,7 +1743,7 @@ function renderHadith(app) {
 /* ---------- الأدعية ---------- */
 function renderDuas(app) {
   app.innerHTML = '<header class="topbar solid"><div class="brand"><div class="brand-title">أدعية</div>'
-    + '<div class="brand-sub">' + ar(DUA.length) + ' دعاءً نبويًا وقرآنيًا</div></div></header>'
+    + '<div class="brand-sub">' + ar(DUA.length) + ' دعاءً نبويًا وقرآنيًا</div></div>' + gearBtn() + '</header>'
     + '<main class="shell"><div class="searchbar">' + ICON.search
     + '<input id="q" type="search" placeholder="ابحث في الأدعية…" autocomplete="off" spellcheck="false"></div>'
     + '<div id="out"></div></main>';
@@ -1748,7 +1794,7 @@ function renderAdhkar(app, sub) {
   });
   app.innerHTML = '<header class="topbar solid"><div class="brand">'
     + '<div class="brand-title">أذكار الصباح والمساء</div>'
-    + '<div class="brand-sub">' + ar(all.length) + ' ذكرًا · من «حصن المسلم»</div></div></header>'
+    + '<div class="brand-sub">' + ar(all.length) + ' ذكرًا · من «حصن المسلم»</div></div>' + gearBtn() + '</header>'
     + '<main class="shell">'
     + '<div class="adk-src">'
     + '<b>' + esc(meta.book || '') + '</b><br>'
@@ -1792,6 +1838,281 @@ function renderAdhkar(app, sub) {
     txt += '\n— ' + (meta.book || '') + '، ' + d.no + ' (ص ' + d.page + ')\n' + d.ref;
     if (c) copyText(txt); else shareText(txt);
   });
+}
+
+/* ---------- القبلة ---------- */
+var KAABA = { lat: 21.422487, lon: 39.826206 };
+var QB = {
+  on: false, pos: null, posTs: 0, posAcc: null, bearing: null, dist: null,
+  h: null, ht: null, acc: null, hasAbs: false, listening: false,
+  motion: 'idle', loc: 'idle', waitT: 0, textT: 0
+};
+function qbRad(d) { return d * Math.PI / 180; }
+function qbNorm(x) { x = x % 360; return x < 0 ? x + 360 : x; }
+/* الزاوية الابتدائية للدائرة العظمى من الموقع إلى الكعبة */
+function qbBearing(lat, lon) {
+  var p1 = qbRad(lat), p2 = qbRad(KAABA.lat), dl = qbRad(KAABA.lon - lon);
+  var y = Math.sin(dl) * Math.cos(p2);
+  var x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return qbNorm(Math.atan2(y, x) * 180 / Math.PI);
+}
+function qbDistance(lat, lon) {
+  var p1 = qbRad(lat), p2 = qbRad(KAABA.lat), dp = p2 - p1, dl = qbRad(KAABA.lon - lon);
+  var a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function qbDir(b) {
+  var n = ['الشمال', 'شمال شرق', 'الشرق', 'جنوب شرق', 'الجنوب', 'جنوب غرب', 'الغرب', 'شمال غرب'];
+  return n[Math.round(qbNorm(b) / 45) % 8];
+}
+function qbCoord(lat, lon) {
+  return ar(Math.abs(lat).toFixed(3)) + '° ' + (lat >= 0 ? 'شمال' : 'جنوب')
+    + ' · ' + ar(Math.abs(lon).toFixed(3)) + '° ' + (lon >= 0 ? 'شرق' : 'غرب');
+}
+function qbSetTxt(id, v) { var el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; }
+function qbShow(id, on) { var el = document.getElementById(id); if (el) el.hidden = !on; }
+function qbDeg(x) { return ar(Math.round(qbNorm(x))) + '°'; }
+
+function qbStart() {
+  QB.on = true; QB.hasAbs = false; QB.h = null; QB.ht = null; QB.acc = null;
+  QB.motion = 'idle'; QB.loc = 'idle';
+  var saved = LS.get('q.qbpos', null);
+  if (saved && typeof saved.lat === 'number' && typeof saved.lon === 'number' && saved.ts && Date.now() - saved.ts < 30 * 864e5) {
+    QB.pos = { lat: saved.lat, lon: saved.lon };
+    QB.posTs = saved.ts;
+    QB.bearing = qbBearing(saved.lat, saved.lon);
+    QB.dist = qbDistance(saved.lat, saved.lon);
+    QB.loc = 'cached';
+  }
+  qbPaint();
+  qbLocate();
+  qbMotionInit();
+}
+function qbUnlisten() {
+  QB.listening = false;
+  clearTimeout(QB.waitT);
+  window.removeEventListener('deviceorientationabsolute', qbOnOrient, true);
+  window.removeEventListener('deviceorientation', qbOnOrient, true);
+}
+function qbStop() {
+  if (!QB.on) return;
+  QB.on = false; QB.h = null; QB.ht = null; QB.acc = null; QB.motion = 'idle';
+  qbUnlisten();
+}
+function qbLocate() {
+  if (!navigator.geolocation) { QB.loc = 'unsupported'; qbPaint(); return; }
+  if (QB.bearing == null) { QB.loc = 'asking'; qbPaint(); }
+  try {
+    navigator.geolocation.getCurrentPosition(function (p) {
+      QB.pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+      QB.posAcc = p.coords.accuracy || null;
+      QB.posTs = Date.now();
+      QB.bearing = qbBearing(QB.pos.lat, QB.pos.lon);
+      QB.dist = qbDistance(QB.pos.lat, QB.pos.lon);
+      QB.loc = 'ok';
+      LS.set('q.qbpos', { lat: QB.pos.lat, lon: QB.pos.lon, ts: QB.posTs });
+      qbPaint();
+    }, function (err) {
+      QB.loc = (err && err.code === 1) ? 'denied' : 'error';
+      qbPaint();
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 });
+  } catch (e) { QB.loc = 'error'; qbPaint(); }
+}
+function qbMotionInit() {
+  if (QB.listening) return;
+  var DOE = window.DeviceOrientationEvent;
+  if (!DOE) { QB.motion = 'unsupported'; qbPaint(); return; }
+  if (typeof DOE.requestPermission === 'function') { QB.motion = 'need-permission'; qbPaint(); return; }
+  qbListen();
+}
+function qbAskMotion() {
+  var DOE = window.DeviceOrientationEvent;
+  if (!DOE) { QB.motion = 'unsupported'; qbPaint(); return; }
+  if (typeof DOE.requestPermission !== 'function') { qbListen(); return; }
+  try {
+    DOE.requestPermission().then(function (r) {
+      if (r === 'granted') { QB.motion = 'idle'; qbListen(); }
+      else { QB.motion = 'denied'; qbPaint(); }
+    })['catch'](function () { QB.motion = 'denied'; qbPaint(); });
+  } catch (e) { QB.motion = 'denied'; qbPaint(); }
+}
+function qbRetryMotion() {
+  QB.h = null; QB.ht = null; QB.acc = null; QB.motion = 'idle';
+  qbUnlisten();
+  qbMotionInit();
+  qbPaint();
+}
+function qbListen() {
+  if (QB.listening) return;
+  QB.listening = true;
+  QB.motion = 'waiting';
+  window.addEventListener('deviceorientationabsolute', qbOnOrient, true);
+  window.addEventListener('deviceorientation', qbOnOrient, true);
+  clearTimeout(QB.waitT);
+  QB.waitT = setTimeout(function () {
+    if (QB.on && QB.motion === 'waiting' && QB.h == null) { QB.motion = 'none'; qbPaint(); }
+  }, 3000);
+  qbPaint();
+}
+function qbOnOrient(e) {
+  if (!QB.on || !e) return;
+  var so = 0;
+  if (window.screen && screen.orientation && typeof screen.orientation.angle === 'number') so = screen.orientation.angle;
+  else if (typeof window.orientation === 'number') so = window.orientation;
+  var h = null, acc = null;
+  if (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading) && e.webkitCompassHeading >= 0) {
+    h = e.webkitCompassHeading;
+    if (typeof e.webkitCompassAccuracy === 'number') acc = e.webkitCompassAccuracy;
+  } else if (e.absolute === true && typeof e.alpha === 'number' && isFinite(e.alpha)) {
+    h = 360 - e.alpha;
+    QB.hasAbs = true;
+  } else {
+    return; /* alpha نسبي: مالوش علاقة بالشمال، مش بنستخدمه */
+  }
+  clearTimeout(QB.waitT);
+  QB.acc = acc;
+  QB.motion = 'ok';
+  h = qbNorm(h + so);
+  if (QB.h == null) { QB.h = h; QB.ht = h; }
+  else {
+    var d = ((h - QB.ht + 540) % 360) - 180;   /* أقصر قوس */
+    QB.ht = h;
+    QB.h = qbNorm(QB.h + d * 0.28);
+  }
+  var g = document.getElementById('qbdialg');
+  if (g) g.setAttribute('transform', 'rotate(' + (-QB.h).toFixed(1) + ' 150 150)');
+  var now = Date.now();
+  if (now - QB.textT > 120) { QB.textT = now; qbPaint(); }
+}
+function qbPaint() {
+  if (!QB.on) return;
+  var h = QB.h, bear = QB.bearing, hasBear = (bear != null);
+  var g = document.getElementById('qbdialg');
+  var nd = document.getElementById('qbneedle');
+  var wrap = document.getElementById('qbwrap');
+  if (nd) {
+    nd.setAttribute('transform', 'rotate(' + (hasBear ? bear.toFixed(1) : '0') + ' 150 150)');
+    nd.style.opacity = hasBear ? '1' : '.3';
+  }
+  if (g && h == null) g.setAttribute('transform', 'rotate(0 150 150)');
+  var aligned = (h != null && hasBear && Math.abs(((bear - h + 540) % 360) - 180) <= 5);
+  if (wrap) {
+    wrap.classList.toggle('aligned', aligned);
+    wrap.classList.toggle('nohead', h == null);
+  }
+  qbSetTxt('qbbear', hasBear ? qbDeg(bear) : '—');
+  qbSetTxt('qbbear2', hasBear ? qbDir(bear) : '');
+  qbSetTxt('qbhead', h == null ? '—' : qbDeg(h) + ' · ' + qbDir(h));
+  qbSetTxt('qbacc', (QB.acc == null || QB.acc < 0) ? '—' : '±' + ar(Math.round(QB.acc)) + '°');
+  qbSetTxt('qbdist', QB.dist == null ? '—' : ar(Math.round(QB.dist)) + ' كم');
+  qbSetTxt('qbpos', QB.pos ? qbCoord(QB.pos.lat, QB.pos.lon) : '—');
+  qbSetTxt('qbposage', QB.posTs ? agoAr(QB.posTs) : '');
+  qbSetTxt('qblocacc', QB.posAcc ? 'دقة ±' + ar(Math.round(QB.posAcc)) + ' م' : '');
+
+  var msg, cls;
+  if (!hasBear) {
+    if (QB.loc === 'denied') { msg = 'المتصفح رفض إذن الموقع، ومش نقدر نحسب القبلة من غير إحداثياتك. من إعدادات المتصفح اسمح بالموقع للموقع ده، وبعدها اضغط «تحديد الموقع تاني».'; cls = 'warn'; }
+    else if (QB.loc === 'unsupported') { msg = 'المتصفح ده مش بيدعم تحديد الموقع، فمش نقدر نحسب اتجاه القبلة.'; cls = 'warn'; }
+    else if (QB.loc === 'error') { msg = 'معرفناش نحدد موقعك. اتأكد إن الـ GPS شغال وانت في مكان مفتوح، وجرّب تاني.'; cls = 'warn'; }
+    else { msg = 'جاري تحديد موقعك…'; cls = 'muted'; }
+  } else if (h != null) {
+    if (aligned) { msg = 'أنت في اتجاه القبلة ✓'; cls = 'good'; }
+    else { msg = 'لف بالهاتف لحد ما السهم الذهبي يطلع لفوق.'; cls = 'ok'; }
+  } else if (QB.motion === 'need-permission') {
+    msg = 'لازم تسمح للتطبيق يقرأ حساسات الحركة عشان البوصلة تشتغل.'; cls = 'warn';
+  } else if (QB.motion === 'denied') {
+    msg = 'المتصفح رفض إذن حساسات الحركة. من إعدادات المتصفح اسمح بالحركة والاتجاه للموقع ده، وبعدها اضغط «جرّب تاني».'; cls = 'warn';
+  } else if (QB.motion === 'unsupported' || QB.motion === 'none') {
+    msg = 'الهاتف أو المتصفح ده مش بيوفّر بوصلة مغناطيسية، فمش هنقدر نلف الدايرة مع حركتك. الاتجاه المعروض بالنسبة للشمال: فوق الشاشة هو الشمال، والقبلة على ' + qbDeg(bear) + ' منه.'; cls = 'warn';
+  } else {
+    msg = 'جاري قراءة البوصلة… حرّك الهاتف شوية.'; cls = 'muted';
+  }
+  var st = document.getElementById('qbstate');
+  if (st) {
+    if (st.textContent !== msg) st.textContent = msg;
+    st.className = 'qb-state ' + cls;
+  }
+  var warn = document.getElementById('qbwarn');
+  if (warn) {
+    var bad = (QB.acc != null && (QB.acc < 0 || QB.acc > 20));
+    var txt = bad ? 'دقة البوصلة ضعيفة دلوقتي. حرّك الهاتف على شكل رقم ٨ في الهوا، وابعد عن أي حديد أو مغناطيس أو أجهزة كهربائية، وبعدها ارجع للصفحة.' : '';
+    if (warn.textContent !== txt) warn.textContent = txt;
+    warn.hidden = !txt;
+  }
+  qbShow('qbperm', QB.motion === 'need-permission' || QB.motion === 'denied' || QB.motion === 'none');
+  var pb = document.getElementById('qbperm');
+  if (pb) qbSetTxt('qbperm', QB.motion === 'need-permission' ? 'تفعيل البوصلة' : (QB.motion === 'denied' ? 'جرّب تاني' : 'جرّب قراءة البوصلة'));
+  qbShow('qbloc', QB.loc === 'denied' || QB.loc === 'error');
+}
+function renderQibla(app) {
+  var ticks = '';
+  for (var i = 0; i < 72; i++) {
+    var a = i * 5, long = (a % 30 === 0), mid = (a % 10 === 0);
+    var r2 = 130 - (long ? 16 : (mid ? 11 : 7));
+    var rd = (a - 90) * Math.PI / 180;
+    ticks += '<line class="tk' + (long ? ' tk-l' : (mid ? ' tk-m' : '')) + '"'
+      + ' x1="' + (150 + Math.cos(rd) * 130).toFixed(1) + '" y1="' + (150 + Math.sin(rd) * 130).toFixed(1)
+      + '" x2="' + (150 + Math.cos(rd) * r2).toFixed(1) + '" y2="' + (150 + Math.sin(rd) * r2).toFixed(1) + '"/>';
+  }
+  app.innerHTML = '<header class="topbar solid"><button class="icon-btn" id="back" aria-label="رجوع">' + ICON.back + '</button>'
+    + '<div class="brand"><div class="brand-title">اتجاه القبلة</div>'
+    + '<div class="brand-sub">من موقعك إلى الكعبة</div></div>'
+    + gearBtn() + '</header>'
+    + '<main class="shell">'
+    + '<div class="qb-card">'
+    + '<div class="qb-wrap" id="qbwrap">'
+    + '<svg class="qb-svg" viewBox="0 0 300 300" aria-hidden="true">'
+    + '<path class="qb-ahead" d="M150 0 L158 13 L142 13 Z"/>'
+    + '<circle class="qb-ring" cx="150" cy="150" r="136"/>'
+    + '<g id="qbdialg">'
+    + '<circle class="qb-face" cx="150" cy="150" r="130"/>'
+    + ticks
+    + '<text class="qb-lb qb-lb-n" x="150" y="58">شمال</text>'
+    + '<text class="qb-lb" x="250" y="154">شرق</text>'
+    + '<text class="qb-lb" x="150" y="254">جنوب</text>'
+    + '<text class="qb-lb" x="50" y="154">غرب</text>'
+    + '<g id="qbneedle" transform="rotate(0 150 150)">'
+    + '<line class="qb-shaft" x1="150" y1="150" x2="150" y2="70"/>'
+    + '<path class="qb-arrow" d="M150 44 L160 68 L150 62 L140 68 Z"/>'
+    + '<g class="qb-kab"><rect class="qb-kab-b" x="137" y="7" width="26" height="26" rx="5"/>'
+    + '<rect class="qb-kab-g" x="137" y="15" width="26" height="6"/></g>'
+    + '</g>'
+    + '</g>'
+    + '</svg>'
+    + '<div class="qb-hub"></div>'
+    + '</div>'
+    + '<div class="qb-read">'
+    + '<div class="qb-bear"><b id="qbbear">—</b><span id="qbbear2"></span></div>'
+    + '<div class="qb-state muted" id="qbstate">جاري التجهيز…</div>'
+    + '</div>'
+    + '<div class="qb-acts"><button class="qb-btn" id="qbperm" hidden>تفعيل البوصلة</button>'
+    + '<button class="qb-btn ghost" id="qbloc" hidden>تحديد الموقع تاني</button></div>'
+    + '<div class="qb-warn" id="qbwarn" hidden></div>'
+    + '</div>'
+    + '<div class="card">'
+    + '<div class="set"><div><div class="set-t">اتجاه هاتفك</div>'
+    + '<div class="set-s">قراءة البوصلة المغناطيسية</div></div><div class="row-end" id="qbhead">—</div></div>'
+    + '<div class="set"><div><div class="set-t">دقة البوصلة</div>'
+    + '<div class="set-s">الفرق المتوقع بالدرجات</div></div><div class="row-end" id="qbacc">—</div></div>'
+    + '<div class="set"><div><div class="set-t">المسافة إلى الكعبة</div>'
+    + '<div class="set-s">على خط مستقيم</div></div><div class="row-end" id="qbdist">—</div></div>'
+    + '<div class="set"><div><div class="set-t">موقعك</div>'
+    + '<div class="set-s" id="qbpos">—</div><div class="set-s" id="qblocacc"></div></div>'
+    + '<div class="row-end" id="qbposage"></div></div>'
+    + '</div>'
+    + '<div class="qb-note">'
+    + '<b>إزاي بنحسبها:</b> الزاوية بين الشمال والخط المستقيم اللي بيوصل موقعك بالكعبة (خط الدائرة العظمى). الحساب بيتم على جهازك، ومفيش أي بيانات موقع بتتبعت لأي مكان.'
+    + '<br><b>لو الشرق مش مضبوط:</b> البوصلة المغناطيسية بتتأثر بالمعادن والأجهزة. ابعد الهاتف عن أي حديد أو سماعات، ولو القراءة بتلف لوحدها حرّكه على شكل رقم ٨.'
+    + '<br><b>لو مفيش بوصلة:</b> الاتجاه اللي فوق في الدايرة هو الشمال، والقبلة على الزاوية المكتوبة فوق منه.'
+    + '</div>'
+    + '</main>';
+  var perm = document.getElementById('qbperm');
+  if (perm) perm.addEventListener('click', function () {
+    if (QB.motion === 'need-permission') qbAskMotion(); else qbRetryMotion();
+  });
+  var lc = document.getElementById('qbloc');
+  if (lc) lc.addEventListener('click', function () { qbLocate(); });
+  qbStart();
 }
 
 /* ---------- المشغل (DOM) ---------- */
