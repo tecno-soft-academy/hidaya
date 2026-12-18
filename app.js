@@ -2000,6 +2000,8 @@ function qbPaint() {
     wrap.classList.toggle('aligned', aligned);
     wrap.classList.toggle('nohead', h == null);
   }
+  var bb = document.getElementById('qbbear');
+  if (bb) bb.className = hasBear ? '' : 'empty';
   qbSetTxt('qbbear', hasBear ? qbDeg(bear) : '—');
   qbSetTxt('qbbear2', hasBear ? qbDir(bear) : '');
   qbSetTxt('qbhead', h == null ? '—' : qbDeg(h) + ' · ' + qbDir(h));
