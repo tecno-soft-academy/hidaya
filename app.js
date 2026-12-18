@@ -1871,7 +1871,7 @@ function qbCoord(lat, lon) {
 }
 function qbSetTxt(id, v) { var el = document.getElementById(id); if (el && el.textContent !== v) el.textContent = v; }
 function qbShow(id, on) { var el = document.getElementById(id); if (el) el.hidden = !on; }
-function qbDeg(x) { return ar(Math.round(qbNorm(x))) + '°'; }
+function qbDeg(x) { return ar(Math.round(qbNorm(x))); }
 
 function qbStart() {
   QB.on = true; QB.hasAbs = false; QB.h = null; QB.ht = null; QB.acc = null;
@@ -2004,8 +2004,8 @@ function qbPaint() {
   if (bb) bb.className = hasBear ? '' : 'empty';
   qbSetTxt('qbbear', hasBear ? qbDeg(bear) : '—');
   qbSetTxt('qbbear2', hasBear ? qbDir(bear) : '');
-  qbSetTxt('qbhead', h == null ? '—' : qbDeg(h) + ' · ' + qbDir(h));
-  qbSetTxt('qbacc', (QB.acc == null || QB.acc < 0) ? '—' : '±' + ar(Math.round(QB.acc)) + '°');
+  qbSetTxt('qbhead', h == null ? '—' : qbDeg(h) + ' درجة · ' + qbDir(h));
+  qbSetTxt('qbacc', (QB.acc == null || QB.acc < 0) ? '—' : '±' + ar(Math.round(QB.acc)) + ' درجة');
   qbSetTxt('qbdist', QB.dist == null ? '—' : ar(Math.round(QB.dist)) + ' كم');
   qbSetTxt('qbpos', QB.pos ? qbCoord(QB.pos.lat, QB.pos.lon) : '—');
   qbSetTxt('qbposage', QB.posTs ? agoAr(QB.posTs) : '');
@@ -2025,7 +2025,7 @@ function qbPaint() {
   } else if (QB.motion === 'denied') {
     msg = 'المتصفح رفض إذن حساسات الحركة. من إعدادات المتصفح اسمح بالحركة والاتجاه للموقع ده، وبعدها اضغط «جرّب تاني».'; cls = 'warn';
   } else if (QB.motion === 'unsupported' || QB.motion === 'none') {
-    msg = 'الهاتف أو المتصفح ده مش بيوفّر بوصلة مغناطيسية، فمش هنقدر نلف الدايرة مع حركتك. الاتجاه المعروض بالنسبة للشمال: فوق الشاشة هو الشمال، والقبلة على ' + qbDeg(bear) + ' منه.'; cls = 'warn';
+    msg = 'الهاتف أو المتصفح ده مش بيوفّر بوصلة مغناطيسية، فمش هنقدر نلف الدايرة مع حركتك. الاتجاه المعروض بالنسبة للشمال: فوق الشاشة هو الشمال، والقبلة على ' + qbDeg(bear) + ' درجة منه.'; cls = 'warn';
   } else {
     msg = 'جاري قراءة البوصلة… حرّك الهاتف شوية.'; cls = 'muted';
   }
