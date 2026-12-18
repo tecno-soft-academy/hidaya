@@ -167,7 +167,8 @@
       var key = KEYS[k];
       var local = fixHour(r[key] + o.tz - o.lon / 15);
       out.hours[key] = local;
-      out.utc[key] = Date.UTC(o.y, o.m - 1, o.d) + local * 3600000 - o.tz * 3600000;
+      /* الوقت اللي على الشاشة هو نفسه وقت الأذان بالثانية: نقرّب للدقيقة المعروضة */
+      out.utc[key] = Date.UTC(o.y, o.m - 1, o.d) + minutes(local) * 60000 - o.tz * 3600000;
     }
     return out;
   }
