@@ -1,0 +1,11 @@
+name = "hidaya-adhan-cron"
+main = "adhan-trigger.mjs"
+compatibility_date = "2026-12-01"
+
+# كل ٥ دقايق: الإرسال نفسه بيستنى ثانية الصلاة جوه الـ job، فالزناد محتاج يكون قريب بس.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# لازم سر واحد: GH_TOKEN (fine-grained PAT، صلاحية Actions: write على ريبو هداية فقط)
+#   wrangler secret put GH_TOKEN
+#   wrangler deploy
