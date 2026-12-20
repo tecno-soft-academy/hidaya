@@ -1,5 +1,5 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v40';
+var V = 'hidaya-v41';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './counter.js', './stats.html', './manifest.webmanifest',
   './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/adhkar.js', './data/mushaf.js', './data/markers.js', './data/prayer.js', './data/push-config.js', './audio/adhan.mp3',
@@ -81,6 +81,9 @@ self.addEventListener('push', function (e) {
     dir: 'rtl', lang: 'ar',
     tag: 'pt-' + key,
     renotify: true,
+    requireInteraction: true,
+    silent: false,
+    vibrate: [400, 200, 400, 200, 600],
     data: {
       url: d.url || new URL('#/prayer', self.registration.scope).href,
       key: key, ts: d.ts || Date.now(), sent_at: d.sent_at || '', test: !!d.test
