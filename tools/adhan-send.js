@@ -18,7 +18,7 @@ var ROOT = path.join(__dirname, '..');
 var STATE_FILE = path.join(ROOT, 'data', 'push-state.json');
 
 var HORIZON_MS = 15 * 60 * 1000;
-var WINDOW_MS = 25 * 60 * 1000;   /* نافذة الشغل جوه مهلة الـ job (30 دقيقة) */
+var WINDOW_MS = 320 * 60 * 1000;   /* ٥ ساعات و٢٠ دقيقة، جوه مهلة الـ job (٣٥٠ دقيقة) */
 var GRACE_MS = 4 * 60 * 1000;      /* لو اتأخرنا لحد ٤ دقايق بعد الصلاة، نبعت برضه */
 var SITE = 'https://tecno-soft-academy.github.io/hidaya/';
 /* للتجربة فقط: ADHAN_NOW بيثبّت الساعة، و DRY_RUN بيمنع الحجز والإرسال */
