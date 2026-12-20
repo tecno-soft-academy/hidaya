@@ -513,6 +513,8 @@ var PT = {
   playing: false,
   timer: 0
 };
+/* سجل تشخيصي بسيط: آخر محاولات الأذان، بيتقرأ من الكونسول أو من بره */
+try { window.__adhanLog = PT.log; } catch (e) {}
 function ptMethod() { return PR.methodById(PT.method); }
 function ptLoc() {
   var l = PT.loc;
