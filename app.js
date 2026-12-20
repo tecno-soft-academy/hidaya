@@ -642,6 +642,9 @@ function ptUnlock() {
 }
 document.addEventListener('pointerdown', ptUnlock, true);
 document.addEventListener('keydown', ptUnlock, true);
+document.addEventListener('pointerdown', ptAutoPush, true);
+document.addEventListener('keydown', ptAutoPush, true);
+window.addEventListener('load', function () { setTimeout(ptAutoPush, 4000); });
 
 function ptNotify(k) {
   var name = PR.NAMES[k];
@@ -766,7 +769,7 @@ function pushShow(text) {
   box.hidden = false;
   try { ta.focus(); ta.select(); } catch (e) {}
 }
-function ptPushEnable() {
+function ptPushEnable(quiet) {
   if (!pushSupport()) { toast('المتصفح ده ما بيدعمش إشعارات الويب'); return; }
   if (PUSH.busy) return;
   PUSH.busy = true;
@@ -783,15 +786,44 @@ function ptPushEnable() {
     });
   }).then(function (sub) {
     PUSH.sub = sub;
-    pushShow(pushBlob(sub));
     ptLog('push subscription ready');
-    toast('الإشعارات اتفعّلت — انسخ النص وابعته');
+    ptPushSync(sub);
   })['catch'](function (err) {
     var nm = (err && err.message) || String(err);
     ptLog('push subscribe failed: ' + nm);
-    if (nm === 'denied') toast('لازم تسمح بالإشعارات من المتصفح');
-    else toast('ما قدرناش نفعّل الإشعارات — جرّب تاني');
+    if (nm === 'denied') { if (!quiet) toast('لازم تسمح بالإشعارات من المتصفح'); }
+    else if (!quiet) toast('ما قدرناش نفعّل الإشعارات — جرّب تاني');
   }).then(function () { PUSH.busy = false; });
+}
+/* تفعيل تلقائي: أول لمسة بعد ما التطبيق يفتح بنطلب الإذن ونسجّل، من غير زرار.
+   لو عنده اشتراك خلاص ما بنسألش تاني، ولو رفض بنجرّب تاني بعدين بهدوء. */
+function ptAutoPush() {
+  if (PT.autoPush || !pushSupport()) return;
+  var tries = LS.get('q.pushtry', 0) || 0;
+  if (Notification.permission === 'denied') return;
+  if (tries >= 5) return;
+  PT.autoPush = 1;
+  LS.set('q.pushtry', tries + 1);
+  navigator.serviceWorker.ready.then(function (reg) {
+    return reg.pushManager.getSubscription().then(function (sub) {
+      if (sub) {
+        PUSH.sub = sub;
+        ptLog('push already subscribed');
+        ptPushSync(sub);
+        return;
+      }
+      ptPushEnable(true);
+    });
+  })['catch'](function () { PT.autoPush = 0; });
+}
+/* بعد التسجيل: ننسخ النص لوحده ونقول له سطر واحد */
+function ptPushSync(sub) {
+  var txt = pushBlob(sub);
+  pushShow(txt);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt)['catch'](function () {});
+  } catch (e) {}
+  toast('الإشعارات اتفعّلت — النص اتنسخ، ابعته في تيليجرام');
 }
 function ptPushCopy() {
   var ta = document.getElementById('ptpushtxt');
