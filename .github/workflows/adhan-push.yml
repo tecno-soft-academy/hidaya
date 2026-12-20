@@ -1,0 +1,54 @@
+name: adhan-push
+
+# إشعار الأذان والتطبيق مقفول.
+# المجدول بيشتغل كل ٥ دقايق (أقل حاجة بيسمح بيها GitHub)، لكن الاعتماد مش على دقته:
+# السكربت بيحسب الصلاة الجاية وبيستنى لحد ثانية الصلاة بالظبط جوه الـ job وبعدين بيبعت.
+# يعني تأخير الـ cron بيأثر بس لو زاد عن الـ HORIZON (١٥ دقيقة) قبل الصلاة.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'run = الصلاة الجاية | test = إشعار تجربة فورًا'
+        type: choice
+        options: [run, test]
+        default: run
+      test_delay:
+        description: 'تأخير إرسال التجربة بالثواني (0 = فورًا)'
+        type: string
+        default: '0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: adhan-push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: install web-push
+        run: npm install --prefix "$RUNNER_TEMP/wp" --no-save --silent web-push@3
+
+      - name: send
+        env:
+          NODE_PATH: ${{ runner.temp }}/wp/node_modules
+          MODE: ${{ github.event.inputs.mode || 'run' }}
+          TEST_DELAY: ${{ github.event.inputs.test_delay || '0' }}
+          ADHAN_SUB: ${{ secrets.ADHAN_SUB }}
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+        run: node tools/adhan-send.js
