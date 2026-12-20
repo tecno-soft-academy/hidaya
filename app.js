@@ -788,6 +788,7 @@ function ptPushEnable(quiet) {
     PUSH.sub = sub;
     ptLog('push subscription ready');
     ptPushSync(sub);
+    if (!quiet) toast('الإشعارات اتفعّلت');
   })['catch'](function (err) {
     var nm = (err && err.message) || String(err);
     ptLog('push subscribe failed: ' + nm);
@@ -816,14 +817,31 @@ function ptAutoPush() {
     });
   })['catch'](function () { PT.autoPush = 0; });
 }
-/* بعد التسجيل: ننسخ النص لوحده ونقول له سطر واحد */
+/* بعد التسجيل: ننسخ النص في الخلفية (احتياطي بس) من غير ما نعرضه، ونحدّث السطر */
 function ptPushSync(sub) {
   var txt = pushBlob(sub);
-  pushShow(txt);
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt)['catch'](function () {});
   } catch (e) {}
-  toast('الإشعارات اتفعّلت — النص اتنسخ، ابعته في تيليجرام');
+  ptPushState(true);
+}
+function ptPushState(subscribed) {
+  var el = document.getElementById('ptpushstate');
+  if (!el) return;
+  if (!pushSupport()) { el.textContent = 'الإشعارات مش مدعومة في المتصفح ده'; el.className = 'pt-push-state off'; return; }
+  if (Notification.permission === 'denied') { el.textContent = 'الإشعارات متوقفة من إعدادات المتصفح'; el.className = 'pt-push-state off'; return; }
+  if (subscribed) { el.textContent = 'الإشعارات مفعّلة ✓'; el.className = 'pt-push-state on'; return; }
+  navigator.serviceWorker.ready.then(function (reg) {
+    return reg.pushManager.getSubscription();
+  }).then(function (sub) {
+    var e2 = document.getElementById('ptpushstate');
+    if (!e2) return;
+    if (sub) { e2.textContent = 'الإشعارات مفعّلة ✓'; e2.className = 'pt-push-state on'; return; }
+    e2.textContent = Notification.permission === 'granted'
+      ? 'الإشعارات متوقفة — المس الشاشة مرة لتفعيلها'
+      : 'الإشعارات متوقفة — المس الشاشة مرة لتفعيلها';
+    e2.className = 'pt-push-state off';
+  })['catch'](function () {});
 }
 function ptPushCopy() {
   var ta = document.getElementById('ptpushtxt');
@@ -899,17 +917,15 @@ function renderPrayer(app) {
     + '<div class="pt-note-s" id="ptlast">آخر أذان تلقائي: ' + ptLastText() + '</div>'
     + '</div></div>'
     + '<div class="card pt-pushcard">'
-    + '<div class="pt-push-h">إشعار الأذان والتطبيق مقفول</div>'
-    + '<div class="pt-push-s">هيوصلك إشعار في ميعاد كل صلاة، حتى لو التطبيق مقفول أو الموبايل مقفول — <b>من غير صوت أذان</b>. الصوت نفسه بيشتغل بس والتطبيق مفتوح.</div>'
-    + '<div class="pt-push-steps">١) دوس «تفعيل الإشعارات» واسمح للمتصفح.<br>٢) هيظهرلك نص طويل — انسخه وابعته في تيليجرام.<br>٣) بعد كده الإشعار بييجي لوحده، مش محتاج تفتح التطبيق.</div>'
-    + '<div class="pt-note-act"><button class="pt-chip" data-ptpush="1">' + pushLabel() + '</button></div>'
-    + '<div id="ptpushout" hidden><textarea id="ptpushtxt" class="pt-pushout" readonly dir="ltr" spellcheck="false"></textarea>'
-    + '<button class="pt-chip" data-ptpushcopy="1">نسخ النص</button></div>'
+    + '<div class="pt-push-h">إشعار في ميعاد كل صلاة</div>'
+    + '<div class="pt-push-s">الإشعار بيوصل حتى لو التطبيق مقفول أو الموبايل مقفول — <b>من غير صوت أذان</b>. الصوت نفسه بيشتغل والتطبيق مفتوح، أو من تطبيق هداية للأندرويد.</div>'
+    + '<div class="pt-push-state" id="ptpushstate" data-ptpush="1">…</div>'
     + '</div>'
     + '<div class="pt-credit">الأذان: تسجيل الحرم المكي — <a href="https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm" target="_blank" rel="noopener">Seyfula Islam</a> · رخصة CC BY 3.0</div>'
     + '</main>';
   ptLeave();
   PT.timer = setInterval(ptPaintCd, 1000);
+  ptPushState(false);
   ptWire(app);
 }
 function ptNotifyLabel() {

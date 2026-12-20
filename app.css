@@ -829,3 +829,7 @@ html[data-theme="dark"] .pt-chip{border-color:var(--line)}
 .pt-note-s{margin-top:8px;font-size:.76rem;color:var(--muted)}
 #ptpushout{margin-top:10px}
 #ptpushout .pt-chip{margin-top:8px}
+
+.pt-push-state{margin-top:10px;font-family:var(--ui);font-size:.84rem;font-weight:700;padding:8px 0 2px}
+.pt-push-state.on{color:var(--accent)}
+.pt-push-state.off{color:var(--muted);font-weight:600}
