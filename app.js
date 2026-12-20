@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v39';
+var APP_VER = 'hidaya-v40';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -506,6 +506,9 @@ var PT = {
   on: LS.get('q.adhan', true),
   per: LS.get('q.adhanp', null) || { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
   fired: LS.get('q.adhanf', {}) || {},
+  last: LS.get('q.adhanlast', null),
+  log: [],
+  arm: 0,
   audio: null,
   playing: false,
   timer: 0
@@ -562,7 +565,7 @@ function ptAudio() {
   if (!PT.audio) {
     try {
       PT.audio = new Audio('audio/adhan.mp3');
-      PT.audio.preload = 'none';
+      PT.audio.preload = 'auto';
       PT.audio.addEventListener('ended', function () { ptStopAdhan(); });
       PT.audio.addEventListener('error', function () { ptStopAdhan(); toast('ملف الأذان مش متاح'); });
     } catch (e) { PT.audio = null; }
@@ -594,18 +597,33 @@ function ptStopAdhan() {
   PT.playing = false;
   ptBan(false);
 }
-function ptPlayAdhan() {
+function ptPlayAdhan(k) {
   var a = ptAudio();
-  if (!a) { toast('متصفحك ما بيدعمش تشغيل الصوت'); return; }
+  if (!a) { ptLog('no audio element'); toast('متصفحك ما بيدعمش تشغيل الصوت'); return; }
   try { a.currentTime = 0; } catch (e) {}
   a.volume = 1;
-  var p = a.play();
+  var p = null;
+  try { p = a.play(); } catch (e) { ptLog('play() threw ' + (e && e.name)); }
   PT.playing = true;
   ptBan(true);
-  if (p && p['catch']) p['catch'](function () {
-    PT.playing = false; ptBan(false);
-    toast('المتصفح منع التشغيل التلقائي — افتح التطبيق واضغط «تجربة الأذان» مرة');
-  });
+  if (p && p.then) {
+    p.then(function () {
+      /* السطر ده هو الدليل إن play() اتنفّذت وما اترفضتش */
+      ptLog('play() ok ' + (k || 'manual'));
+      ptSaveLast(k, true, '');
+    })['catch'](function (err) {
+      PT.playing = false; ptBan(false);
+      var nm = (err && err.name) || 'Error';
+      ptLog('play() rejected: ' + nm);
+      ptSaveLast(k, false, nm);
+      toast(nm === 'NotAllowedError'
+        ? 'المتصفح منع الصوت التلقائي — المس الشاشة مرة واحدة والتطبيق مفتوح'
+        : 'ما قدرناش نشغّل الأذان — جرّب زرار «تجربة»');
+    });
+  } else {
+    ptLog('play() no promise');
+    ptSaveLast(k, true, '');
+  }
 }
 /* فتح الصوت من أول لمسة، عشان الأذان يقدر يشتغل بعد كده من غير لمسة */
 function ptUnlock() {
@@ -654,27 +672,138 @@ function ptAskNotify() {
   })['catch'](function () {});
 }
 
-/* الفحص الدوري: هل دخل وقت صلاة؟ */
-function ptTick() {
+/* ---------- جدولة الأذان التلقائي ----------
+   المشكلة قبل كده: المؤقّت كان بيدوّر كل ٢٠ ثانية على صلاة دخل وقتها في آخر دقيقتين
+   بالظبط. لو الموبايل نام أو الصفحة اتخنقت شوية، الفحص بيفوت الميعاد وخلاص — مفيش أذان.
+   دلوقتي: مؤقّت متحسوب على ثانية الصلاة الجاية، بيتعاد ضبطه مع كل فحص، والفحص
+   بيمسك اللي فات في آخر PT_GRACE. وكل ده شغال من أول ما التطبيق يفتح على أي شاشة. */
+var PT_GRACE = 5 * 60 * 1000;
+function ptLog(msg) {
+  PT.log.push({ at: Date.now(), msg: msg });
+  if (PT.log.length > 50) PT.log.shift();
+  try { console.log('[adhan] ' + msg); } catch (e) {}
+}
+function ptSaveLast(k, ok, err) {
+  if (!k) return;
+  PT.last = { k: k, at: Date.now(), ok: !!ok, err: err || '' };
+  LS.set('q.adhanlast', PT.last);
+  var el = document.getElementById('ptlast');
+  if (el) el.textContent = 'آخر أذان تلقائي: ' + ptLastText();
+}
+function ptLastText() {
+  var l = PT.last;
+  if (!l || !l.at) return 'لسه ما اشتغلش';
+  var d = new Date(l.at);
+  var nm = PR.NAMES[l.k] || 'الصلاة';
+  return nm + ' · ' + ptTime12(d.getHours() + d.getMinutes() / 60) + (l.ok ? ' — اشتغل ✓' : ' — المتصفح منع الصوت ✕');
+}
+function ptFire(k, why, lateMs) {
+  PT.fired[k] = 1;
+  LS.set('q.adhanf', PT.fired);
+  ptLog('fire ' + k + ' (' + why + ')' + (lateMs > 5000 ? ' late ' + Math.round(lateMs / 1000) + 's' : ''));
+  ptNotify(k);
+  if (PT.on && PT.per[k] !== false) ptPlayAdhan(k);
+  else ptLog('sound off for ' + k);
+}
+function ptArm() {
+  if (PT.arm) { clearTimeout(PT.arm); PT.arm = 0; }
+  var nx = ptNext(Date.now());
+  var wait = Math.max(1000, Math.min(nx.ts - Date.now() + 400, 10 * 60 * 1000));
+  PT.arm = setTimeout(function () { ptTick('timer'); }, wait);
+}
+function ptTick(why) {
   var now = Date.now(), t = ptToday();
   var dk = ptDay(0).toDateString();
   if (!PT.fired || PT.fired.d !== dk) { PT.fired = { d: dk }; LS.set('q.adhanf', PT.fired); }
   for (var i = 0; i < PR.PRAYERS.length; i++) {
     var k = PR.PRAYERS[i], ts = t.utc[k];
-    if (!ts) continue;
-    if (ts <= now && now - ts <= 120000 && !PT.fired[k]) {
-      PT.fired[k] = 1; LS.set('q.adhanf', PT.fired);
-      ptNotify(k);
-      if (PT.on && PT.per[k] !== false) ptPlayAdhan();
-    }
+    if (!ts || PT.fired[k]) continue;
+    if (now >= ts && now - ts <= PT_GRACE) ptFire(k, why || 'tick', now - ts);
   }
+  ptArm();
+  ptPaintCd();
 }
 function ptInit() {
-  ptTick();
-  setInterval(ptTick, 20000);
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') { ptTick(); ptPaintCd(); }
+  ptTick('start');
+  setInterval(function () { ptTick('interval'); }, 20000);
+  ['visibilitychange', 'pageshow', 'focus', 'online'].forEach(function (ev) {
+    (ev === 'visibilitychange' ? document : window).addEventListener(ev, function () {
+      if (ev === 'visibilitychange' && document.visibilityState !== 'visible') return;
+      ptTick(ev);
+    });
   });
+}
+
+/* ---------- إشعار الويب: الأذان والتطبيق مقفول ---------- */
+var PUSH = { cfg: (window.HIDAYA_PUSH || null), sub: null, busy: false };
+function pushOn() { return !!(PUSH.cfg && PUSH.cfg.vapid); }
+function pushSupport() {
+  return pushOn() && ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+}
+function pushLabel() { return pushSupport() ? 'تفعيل الإشعارات' : 'المتصفح ما بيدعمش الإشعارات'; }
+function pushKey() {
+  var s = String(PUSH.cfg.vapid).replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  var raw = atob(s), out = new Uint8Array(raw.length);
+  for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function pushBlob(sub) {
+  var L = ptLoc();
+  return JSON.stringify({
+    v: 1,
+    sub: (sub && sub.toJSON) ? sub.toJSON() : sub,
+    loc: { lat: L.lat, lon: L.lon, tz: L.tz || 'Africa/Cairo', label: L.label },
+    method: PT.method, asr: PT.asr, at: new Date().toISOString()
+  }, null, 2);
+}
+function pushShow(text) {
+  var box = document.getElementById('ptpushout'), ta = document.getElementById('ptpushtxt');
+  if (!box || !ta) return;
+  ta.value = text;
+  box.hidden = false;
+  try { ta.focus(); ta.select(); } catch (e) {}
+}
+function ptPushEnable() {
+  if (!pushSupport()) { toast('المتصفح ده ما بيدعمش إشعارات الويب'); return; }
+  if (PUSH.busy) return;
+  PUSH.busy = true;
+  var ask = function () {
+    return Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission);
+  };
+  ask().then(function (perm) {
+    if (perm !== 'granted') throw new Error('denied');
+    return navigator.serviceWorker.ready;
+  }).then(function (reg) {
+    return reg.pushManager.getSubscription().then(function (sub) {
+      if (sub) return sub;
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey() });
+    });
+  }).then(function (sub) {
+    PUSH.sub = sub;
+    pushShow(pushBlob(sub));
+    ptLog('push subscription ready');
+    toast('الإشعارات اتفعّلت — انسخ النص وابعته');
+  })['catch'](function (err) {
+    var nm = (err && err.message) || String(err);
+    ptLog('push subscribe failed: ' + nm);
+    if (nm === 'denied') toast('لازم تسمح بالإشعارات من المتصفح');
+    else toast('ما قدرناش نفعّل الإشعارات — جرّب تاني');
+  }).then(function () { PUSH.busy = false; });
+}
+function ptPushCopy() {
+  var ta = document.getElementById('ptpushtxt');
+  if (!ta) return;
+  var txt = ta.value || '';
+  if (!txt) { toast('دوس «تفعيل الإشعارات» الأول'); return; }
+  var done = function () { toast('اتنسخ — ابعته في تيليجرام'); };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done)['catch'](function () { ta.select(); toast('اضغط مطوّل على النص وانسخه'); });
+      return;
+    }
+  } catch (e) {}
+  try { ta.select(); document.execCommand('copy'); done(); } catch (e2) { toast('اضغط مطوّل على النص وانسخه'); }
 }
 
 /* ---------- شاشة المواقيت ---------- */
@@ -732,10 +861,17 @@ function renderPrayer(app) {
     + '<button class="pt-chip" data-ptstop="1">إيقاف</button></div></div>'
     + '</div>'
     + '<div class="card"><div class="pt-note">'
-    + '<b>الأذان شغال والتطبيق مفتوح.</b> لو التطبيق مقفول أو الموبايل في وضع سكون عميق، مفيش أذان — النظام بيمنع أي صفحة ويب من تشغيل صوت في معاد محدد وهي مقفولة، وده محتاج سيرفر إشعارات. '
-    + 'تقدر تفعّل التنبيهات عشان يوصلك إشعار بالوقت والتطبيق في الخلفية.'
-    + '<div class="pt-note-act"><button class="pt-chip" data-ptnotify="1">' + ptNotifyLabel() + '</button></div>'
+    + '<b>الأذان والتطبيق مفتوح:</b> بيشتغل لوحده في ميعاد الصلاة على أي شاشة جوه التطبيق. المتصفح لازم ياخد منك لمسة واحدة بعد ما تفتح التطبيق عشان يسمح بالصوت — ولو ضفت التطبيق للشاشة الرئيسية (تثبيت)، كروم بيسمح بالصوت من غير لمسة.'
+    + '<div class="pt-note-s" id="ptlast">آخر أذان تلقائي: ' + ptLastText() + '</div>'
     + '</div></div>'
+    + '<div class="card pt-pushcard">'
+    + '<div class="pt-push-h">إشعار الأذان والتطبيق مقفول</div>'
+    + '<div class="pt-push-s">هيوصلك إشعار في ميعاد كل صلاة، حتى لو التطبيق مقفول أو الموبايل مقفول — <b>من غير صوت أذان</b>. الصوت نفسه بيشتغل بس والتطبيق مفتوح.</div>'
+    + '<div class="pt-push-steps">١) دوس «تفعيل الإشعارات» واسمح للمتصفح.<br>٢) هيظهرلك نص طويل — انسخه وابعته في تيليجرام.<br>٣) بعد كده الإشعار بييجي لوحده، مش محتاج تفتح التطبيق.</div>'
+    + '<div class="pt-note-act"><button class="pt-chip" data-ptpush="1">' + pushLabel() + '</button></div>'
+    + '<div id="ptpushout" hidden><textarea id="ptpushtxt" class="pt-pushout" readonly dir="ltr" spellcheck="false"></textarea>'
+    + '<button class="pt-chip" data-ptpushcopy="1">نسخ النص</button></div>'
+    + '</div>'
     + '<div class="pt-credit">الأذان: تسجيل الحرم المكي — <a href="https://commons.wikimedia.org/wiki/File:Adhan,_Great_Mosque_of_Mecca_-_Jan_21,_2013.webm" target="_blank" rel="noopener">Seyfula Islam</a> · رخصة CC BY 3.0</div>'
     + '</main>';
   ptLeave();
@@ -851,9 +987,9 @@ function ptCard() {
     + '<button data-pton="1" aria-pressed="' + (PT.on ? 'true' : 'false') + '">تشغيل</button>'
     + '<button data-ptoff="1" aria-pressed="' + (PT.on ? 'false' : 'true') + '">إيقاف</button></div></div>'
     + per
-    + '<div class="set"><div><div class="set-t">تنبيهات الأذان</div>'
-    + '<div class="set-s">إشعار بالوقت والتطبيق في الخلفية</div></div>'
-    + '<button class="pt-chip" data-ptnotify="1">' + ptNotifyLabel() + '</button></div>'
+    + '<div class="set"><div><div class="set-t">إشعار الأذان والتطبيق مقفول</div>'
+    + '<div class="set-s">إشعار في ميعاد الصلاة من غير صوت — التفاصيل في شاشة المواقيت</div></div>'
+    + '<a class="pt-chip" href="#/prayer" style="text-decoration:none">افتح</a></div>'
     + '<div class="set"><div><div class="set-t">صوت الأذان</div>'
     + '<div class="set-s">أذان الحرم المكي — ملف ثابت</div></div>'
     + '<div class="diag-btns"><button class="pt-chip" data-pttest="1">تجربة</button>'
@@ -872,6 +1008,8 @@ function ptWire(app) {
     if (e.target.closest('[data-pttest]')) { ptPlayAdhan(); return; }
     if (e.target.closest('[data-ptstop]')) { ptStopAdhan(); return; }
     if (e.target.closest('[data-ptnotify]')) { ptAskNotify(); return; }
+    if (e.target.closest('[data-ptpush]')) { ptPushEnable(); return; }
+    if (e.target.closest('[data-ptpushcopy]')) { ptPushCopy(); return; }
     var on = e.target.closest('[data-pton]'), off = e.target.closest('[data-ptoff]');
     if (on || off) {
       PT.on = !!on; LS.set('q.adhan', PT.on);
@@ -2694,6 +2832,13 @@ if ('serviceWorker' in navigator) {
     if (player.active && player.el && !player.el.paused) { swPending = true; return; }
     location.reload();
   }
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.type === 'adhan-open') {
+      if ((location.hash || '').indexOf('prayer') < 0) location.hash = '#/prayer';
+    }
+    if (d.type === 'push-changed') ptLog('push subscription changed by browser');
+  });
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (swReloaded) return;
     swReloaded = true;

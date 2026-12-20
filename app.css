@@ -815,3 +815,17 @@ body.pt-playing .pt-credit{padding-bottom:150px}
   border:1px solid transparent;white-space:nowrap}
 .pt-chip:active{transform:scale(.97)}
 html[data-theme="dark"] .pt-chip{border-color:var(--line)}
+
+/* ---------- إشعار الأذان والتطبيق مقفول (Web Push) ---------- */
+.pt-pushcard{padding:14px 16px}
+.pt-push-h{font-family:var(--ui);font-size:.95rem;font-weight:700;color:var(--ink)}
+.pt-push-s{font-size:.82rem;line-height:1.9;color:var(--muted);margin-top:6px}
+.pt-push-s b{color:var(--ink);font-weight:700}
+.pt-push-steps{font-size:.78rem;line-height:2;color:var(--muted);margin-top:10px;
+  background:var(--accent-soft);border-radius:12px;padding:10px 12px}
+.pt-pushout{width:100%;min-height:120px;margin-top:10px;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);color:var(--ink);padding:10px;font:11.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+  direction:ltr;text-align:left;resize:vertical;box-sizing:border-box}
+.pt-note-s{margin-top:8px;font-size:.76rem;color:var(--muted)}
+#ptpushout{margin-top:10px}
+#ptpushout .pt-chip{margin-top:8px}

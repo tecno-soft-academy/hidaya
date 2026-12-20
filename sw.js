@@ -1,8 +1,8 @@
 /* Service worker: كاش كامل للتطبيق، والصوت من الشبكة فقط. */
-var V = 'hidaya-v39';
+var V = 'hidaya-v40';
 var ASSETS = [
   './', './index.html', './app.css', './app.js', './counter.js', './stats.html', './manifest.webmanifest',
-  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/adhkar.js', './data/mushaf.js', './data/markers.js', './data/prayer.js', './audio/adhan.mp3',
+  './data/quran-meta.js', './data/quran-text.js', './data/hadith.js', './data/duas.js', './data/adhkar.js', './data/mushaf.js', './data/markers.js', './data/prayer.js', './data/push-config.js', './audio/adhan.mp3',
   './fonts/uthmanic-hafs.woff2', './fonts/amiri-quran.woff2', './fonts/noto-sans-arabic.woff2',
   './fonts/cairo-arabic.woff2', './fonts/cairo-latin.woff2',
   './icons/2-hidaya7-192.png', './icons/1-hidaya7-512.png', './icons/3-hidaya7-maskable-512.png', './icons/4-hidaya7-apple-touch-icon.png', './icons/5-hidaya7-favicon-48.png', './icons/6-hidaya7-favicon-32.png'
@@ -65,4 +65,64 @@ self.addEventListener('fetch', function (e) {
       });
     })
   );
+});
+
+/* ---------- إشعار الأذان والتطبيق مقفول (Web Push) ----------
+   البوش بييجي من GitHub Actions في ميعاد الصلاة، والـ service worker بيعرض الإشعار
+   حتى لو التطبيق مقفول. الضغط على الإشعار بيفتح التطبيق على شاشة المواقيت. */
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: 'حان وقت الصلاة', body: e.data ? e.data.text() : '' }; }
+  var key = d.key || 'adhan';
+  var opts = {
+    body: d.body || '',
+    icon: './icons/2-hidaya7-192.png',
+    badge: './icons/6-hidaya7-favicon-32.png',
+    dir: 'rtl', lang: 'ar',
+    tag: 'pt-' + key,
+    renotify: true,
+    data: {
+      url: d.url || new URL('#/prayer', self.registration.scope).href,
+      key: key, ts: d.ts || Date.now(), sent_at: d.sent_at || '', test: !!d.test
+    }
+  };
+  e.waitUntil(self.registration.showNotification(d.title || 'حان وقت الصلاة', opts).then(function () {
+    return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  }).then(function (list) {
+    list.forEach(function (c) {
+      try { c.postMessage({ type: 'adhan-push', payload: d, received_at: Date.now() }); } catch (err) {}
+    });
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var data = e.notification.data || {};
+  var url = data.url || new URL('#/prayer', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (c.url.indexOf(self.registration.scope) === 0) {
+        try { c.postMessage({ type: 'adhan-open' }); } catch (err) {}
+        return c.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  }));
+});
+/* لو المتصفح جدّد الاشتراك لوحده (نادر)، بنحاول نجدده بالمفتاح القديم ونبلّغ الصفحة */
+self.addEventListener('pushsubscriptionchange', function (e) {
+  e.waitUntil(self.registration.pushManager.getSubscription().then(function (sub) {
+    if (sub) return sub;
+    var opts = { userVisibleOnly: true };
+    if (e.oldSubscription && e.oldSubscription.options && e.oldSubscription.options.applicationServerKey) {
+      opts.applicationServerKey = e.oldSubscription.options.applicationServerKey;
+    }
+    return self.registration.pushManager.subscribe(opts);
+  }).then(function (sub) {
+    return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      list.forEach(function (c) {
+        try { c.postMessage({ type: 'push-changed', sub: sub.toJSON ? sub.toJSON() : null }); } catch (err) {}
+      });
+    });
+  })['catch'](function () {}));
 });
