@@ -271,18 +271,18 @@ async function main() {
     if (target.ts > clock()) {
       var waitMs = target.ts - clock();
       log('waiting ' + Math.round(waitMs / 1000) + 's until prayer time');
-      if (!DRY) await sleepChunks(waitMs);
+      if (!DRY) await sleepChunks(waitMs); else BASE += waitMs;
     }
     var lateBy = clock() - target.ts;
     log('awake; late_by=' + lateBy + 'ms');
 
     if (claim(id, { at: new Date().toISOString(), target: iso(target.ts), late_ms: lateBy })) {
-      try { await send(cfg, payloadFor(cfg, target, { test: false })); covered.push(id); }
+      try { await send(cfg, payloadFor(cfg, target, { test: false })); covered.push(id); if (DRY) skipped[id] = 1; }
       catch (e) { log('send error for ' + id + ': ' + (e && e.message)); }
     } else {
       skipped[id] = 1;   /* حد تاني بعتها، نكمّل للصلاة اللي بعدها */
     }
-    if (DRY) break;
+    if (DRY && covered.length >= 6) break;
   }
 
   log('summary covered=[' + covered.join(',') + '] handoff=' + iso(handoff || clock()) +
