@@ -116,6 +116,8 @@ function readState() {
 function writeState(st) {
   fs.writeFileSync(STATE_FILE, JSON.stringify(st, null, 2) + '\n');
 }
+var GIT_ID = ['-c', 'user.name=github-actions[bot]',
+  '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com'];
 function git(args) {
   return cp.execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
@@ -131,7 +133,7 @@ function pruneState(st, now) {
 /* الحجز قبل الإرسال: أول run يقدر يعمل push هو اللي بيبعت. الباقي بيسكت. */
 function claim(id, info) {
   if (DRY) { log('dry-run: would claim ' + id); return true; }
-  try { git(['pull', '--rebase', '--autostash', '-q']); } catch (e) { log('pull failed (continuing):', String(e.message).slice(0, 120)); }
+  try { git(['pull', '--rebase', '--autostash', '-q', 'origin', 'main']); } catch (e) { log('pull failed (continuing):', String(e.message).slice(0, 120)); }
   var st = readState();
   if (st.sent && st.sent[id]) { log('already sent:', id); return false; }
   st.sent = st.sent || {};
@@ -140,17 +142,17 @@ function claim(id, info) {
   writeState(st);
   try {
     git(['add', 'data/push-state.json']);
-    git(['commit', '-q', '-m', 'adhan: ' + id]);
+    git(GIT_ID.concat(['commit', '-q', '-m', 'adhan: ' + id]));
   } catch (e) {
     log('commit failed:', String(e.message).slice(0, 160));
     return false;
   }
   try {
-    git(['push', '-q']);
+    git(['push', '-q', 'origin', 'HEAD:main']);
   } catch (e) {
     try {
-      git(['pull', '--rebase', '--autostash', '-q']);
-      git(['push', '-q']);
+      git(['pull', '--rebase', '--autostash', '-q', 'origin', 'main']);
+      git(['push', '-q', 'origin', 'HEAD:main']);
     } catch (e2) {
       log('push failed, another run owns it:', String(e2.message).slice(0, 120));
       return false;
@@ -219,6 +221,9 @@ async function main() {
       key: 'test', date: tc.date, ts: Date.now(), sent_at: new Date().toISOString(),
       url: SITE + '#/prayer', tag: 'adhan-test-' + Date.now(), test: true
     };
+    var tid = 'test|' + tp.date + 'T' + new Date(Date.now()).toISOString().slice(11, 16);
+    var claimed = claim(tid, { at: new Date().toISOString(), target: new Date(tp.ts).toISOString(), test: true });
+    log('claim=' + claimed + ' id=' + tid);
     await send(cfg, tp);
     return;
   }
