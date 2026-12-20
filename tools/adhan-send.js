@@ -17,7 +17,8 @@ var PRAYER = require(path.join(__dirname, '..', 'data', 'prayer.js'));
 var ROOT = path.join(__dirname, '..');
 var STATE_FILE = path.join(ROOT, 'data', 'push-state.json');
 
-var HORIZON_MS = 15 * 60 * 1000;   /* أقصى استنى قبل الصلاة */
+var HORIZON_MS = 15 * 60 * 1000;
+var WINDOW_MS = 25 * 60 * 1000;   /* نافذة الشغل جوه مهلة الـ job (30 دقيقة) */
 var GRACE_MS = 4 * 60 * 1000;      /* لو اتأخرنا لحد ٤ دقايق بعد الصلاة، نبعت برضه */
 var SITE = 'https://tecno-soft-academy.github.io/hidaya/';
 /* للتجربة فقط: ADHAN_NOW بيثبّت الساعة، و DRY_RUN بيمنع الحجز والإرسال */
@@ -206,7 +207,10 @@ function sleepChunks(ms) {
 async function main() {
   var mode = (process.env.MODE || 'run').trim();
   var cfg = readConfig();
-  var now = process.env.ADHAN_NOW ? Date.parse(process.env.ADHAN_NOW) : Date.now();
+  var T0 = Date.now();
+  var BASE = process.env.ADHAN_NOW ? Date.parse(process.env.ADHAN_NOW) : T0;
+  function clock() { return BASE + (Date.now() - T0); }   /* ADHAN_NOW بيحرّك الساعة للتجربة بس */
+  var now = clock();
   log('mode=' + mode + ' now=' + iso(now) + ' slot_delay=' + Math.round((now - Math.floor(now / 300000) * 300000) / 1000) + 's');
 
   if (!cfg) { log('no subscription yet — nothing to do'); return; }
@@ -228,35 +232,61 @@ async function main() {
     return;
   }
 
-  /* run: نشوف الصلاة اللي جاية في المدى */
-  var list = candidates(cfg, now);
-  var target = null;
-  for (var i = 0; i < list.length; i++) {
-    var c = list[i];
-    if (c.ts + GRACE_MS <= now) continue;      /* فاتت بكتير */
-    if (c.ts > now + HORIZON_MS) break;        /* لسه بدري */
-    target = c; break;
-  }
-  if (!target) {
-    var nxt = null;
-    for (var j = 0; j < list.length; j++) { if (list[j].ts > now) { nxt = list[j]; break; } }
-    log('no prayer within horizon — next=' + (nxt ? nxt.date + '|' + nxt.key + ' at=' + iso(nxt.ts) : 'none'));
-    return;
+  /* run: نافذة طويلة. الـ cron بتاع جيت‌هاب مش منتظم (شوفناه كل ٣٥-٤٥ دقيقة)،
+     فبدل ما الـ run يستنى صلاة واحدة ويقفل، بيفضل شغال لحد آخر النافذة وبيغطي
+     كل صلاة تقع جواها. كده الزناد محتاج run كل شوية، مش كل ٥ دقايق. */
+  var startedAt = clock();
+  var covered = [];
+  var skipped = {};
+  var deadline = startedAt + WINDOW_MS;
+  var handoff = null;
+
+  while (true) {
+    var nowMs = clock();
+    var left = deadline - nowMs;
+    if (left < 20000) { handoff = nowMs; break; }
+
+    var list = candidates(cfg, nowMs);
+    var target = null;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var cid = c.date + '|' + c.key;
+      if (skipped[cid]) continue;
+      if (c.ts + GRACE_MS <= nowMs) continue;       /* فاتت بكتير */
+      if (c.ts > nowMs + left - 5000) break;        /* بعد نهاية النافذة */
+      target = c; break;
+    }
+
+    if (!target) {
+      var nxt = null;
+      for (var j = 0; j < list.length; j++) { if (list[j].ts > nowMs) { nxt = list[j]; break; } }
+      log('no prayer left inside this window — next=' + (nxt ? nxt.date + '|' + nxt.key + ' at=' + iso(nxt.ts) : 'none'));
+      handoff = nowMs;
+      break;
+    }
+
+    var id = target.date + '|' + target.key;
+    log('target=' + id + ' at=' + iso(target.ts) + ' in=' + Math.round((target.ts - nowMs) / 1000) + 's');
+
+    if (target.ts > clock()) {
+      var waitMs = target.ts - clock();
+      log('waiting ' + Math.round(waitMs / 1000) + 's until prayer time');
+      if (!DRY) await sleepChunks(waitMs);
+    }
+    var lateBy = clock() - target.ts;
+    log('awake; late_by=' + lateBy + 'ms');
+
+    if (claim(id, { at: new Date().toISOString(), target: iso(target.ts), late_ms: lateBy })) {
+      try { await send(cfg, payloadFor(cfg, target, { test: false })); covered.push(id); }
+      catch (e) { log('send error for ' + id + ': ' + (e && e.message)); }
+    } else {
+      skipped[id] = 1;   /* حد تاني بعتها، نكمّل للصلاة اللي بعدها */
+    }
+    if (DRY) break;
   }
 
-  var id = target.date + '|' + target.key;
-  log('target=' + id + ' at=' + iso(target.ts) + ' in=' + Math.round((target.ts - now) / 1000) + 's');
-
-  if (target.ts > now) {
-    var waitMs = target.ts - now;
-    log('waiting ' + Math.round(waitMs / 1000) + 's until prayer time');
-    if (!DRY) await sleepChunks(waitMs);
-  }
-  var lateBy = (process.env.ADHAN_NOW ? now : Date.now()) - target.ts;
-  log('awake; late_by=' + lateBy + 'ms');
-
-  if (!claim(id, { at: new Date().toISOString(), target: iso(target.ts), late_ms: lateBy })) return;
-  await send(cfg, payloadFor(cfg, target, { test: false }));
+  log('summary covered=[' + covered.join(',') + '] handoff=' + iso(handoff || clock()) +
+    ' elapsed_s=' + Math.round((Date.now() - T0) / 1000));
 }
 
 main()['catch'](function (e) {
