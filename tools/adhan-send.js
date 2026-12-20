@@ -20,6 +20,8 @@ var STATE_FILE = path.join(ROOT, 'data', 'push-state.json');
 var HORIZON_MS = 15 * 60 * 1000;   /* أقصى استنى قبل الصلاة */
 var GRACE_MS = 4 * 60 * 1000;      /* لو اتأخرنا لحد ٤ دقايق بعد الصلاة، نبعت برضه */
 var SITE = 'https://tecno-soft-academy.github.io/hidaya/';
+/* للتجربة فقط: ADHAN_NOW بيثبّت الساعة، و DRY_RUN بيمنع الحجز والإرسال */
+var DRY = !!process.env.DRY_RUN;
 var VAPID_SUBJECT = 'https://tecno-soft-academy.github.io/hidaya/';
 
 var AR = '٠١٢٣٤٥٦٧٨٩';
@@ -128,6 +130,7 @@ function pruneState(st, now) {
 }
 /* الحجز قبل الإرسال: أول run يقدر يعمل push هو اللي بيبعت. الباقي بيسكت. */
 function claim(id, info) {
+  if (DRY) { log('dry-run: would claim ' + id); return true; }
   try { git(['pull', '--rebase', '--autostash', '-q']); } catch (e) { log('pull failed (continuing):', String(e.message).slice(0, 120)); }
   var st = readState();
   if (st.sent && st.sent[id]) { log('already sent:', id); return false; }
@@ -173,6 +176,7 @@ function payloadFor(cfg, c, opts) {
   };
 }
 function send(cfg, payload) {
+  if (DRY) { log('dry-run: would send ' + JSON.stringify(payload).slice(0, 140)); return Promise.resolve({ statusCode: 0 }); }
   webpush.setVapidDetails(VAPID_SUBJECT, process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
   var t0 = Date.now();
   return webpush.sendNotification(cfg.sub, JSON.stringify(payload), { TTL: 600, urgency: 'high' })
@@ -200,7 +204,7 @@ function sleepChunks(ms) {
 async function main() {
   var mode = (process.env.MODE || 'run').trim();
   var cfg = readConfig();
-  var now = Date.now();
+  var now = process.env.ADHAN_NOW ? Date.parse(process.env.ADHAN_NOW) : Date.now();
   log('mode=' + mode + ' now=' + iso(now) + ' slot_delay=' + Math.round((now - Math.floor(now / 300000) * 300000) / 1000) + 's');
 
   if (!cfg) { log('no subscription yet — nothing to do'); return; }
@@ -228,17 +232,22 @@ async function main() {
     if (c.ts > now + HORIZON_MS) break;        /* لسه بدري */
     target = c; break;
   }
-  if (!target) { log('no prayer within horizon — sleeping until next run'); return; }
+  if (!target) {
+    var nxt = null;
+    for (var j = 0; j < list.length; j++) { if (list[j].ts > now) { nxt = list[j]; break; } }
+    log('no prayer within horizon — next=' + (nxt ? nxt.date + '|' + nxt.key + ' at=' + iso(nxt.ts) : 'none'));
+    return;
+  }
 
   var id = target.date + '|' + target.key;
   log('target=' + id + ' at=' + iso(target.ts) + ' in=' + Math.round((target.ts - now) / 1000) + 's');
 
-  if (target.ts > Date.now()) {
-    var waitMs = target.ts - Date.now();
+  if (target.ts > now) {
+    var waitMs = target.ts - now;
     log('waiting ' + Math.round(waitMs / 1000) + 's until prayer time');
-    await sleepChunks(waitMs);
+    if (!DRY) await sleepChunks(waitMs);
   }
-  var lateBy = Date.now() - target.ts;
+  var lateBy = (process.env.ADHAN_NOW ? now : Date.now()) - target.ts;
   log('awake; late_by=' + lateBy + 'ms');
 
   if (!claim(id, { at: new Date().toISOString(), target: iso(target.ts), late_ms: lateBy })) return;
