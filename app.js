@@ -10,7 +10,7 @@ function $(sel, root) { return (root || document).querySelector(sel); }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pad3(n) { return ('00' + n).slice(-3); }
 var APP_URL = 'https://tecno-soft-academy.github.io/hidaya/';
-var APP_VER = 'hidaya-v43';
+var APP_VER = 'hidaya-v44';
 function arDigits(s) { return String(s).replace(/[0-9]+/g, function (m) { return ar(m); }); }
 
 /* متى كانت آخر قراءة */
@@ -1996,27 +1996,66 @@ function searchVerses(q) {
   }
   return out;
 }
+/* بحث باسم السورة: مطابقة بالاسم بعد norm، أو برقم السورة */
+var AR_DIGITS = /[\u0660-\u0669]/g;
+function searchSuras(q) {
+  var t = String(q || '').trim();
+  if (!t) return [];
+  if (/^[0-9\u0660-\u0669]+$/.test(t)) {
+    var num = parseInt(t.replace(AR_DIGITS, function (d) { return String(d.charCodeAt(0) - 0x0660); }), 10);
+    return (num >= 1 && num <= M.suras.length) ? [M.suras[num - 1]] : [];
+  }
+  var nq = norm(t).replace(/^سوره\s+/, '');
+  if (!nq.length) return [];
+  var exact = [], starts = [], inside = [];
+  for (var i = 0; i < M.suras.length; i++) {
+    var s = M.suras[i], ns = norm(s.name);
+    if (ns === nq) exact.push(s);
+    else if (nq.length >= 2 && ns.indexOf(nq) === 0) starts.push(s);
+    else if (nq.length >= 2 && ns.indexOf(nq) >= 0) inside.push(s);
+  }
+  return exact.concat(starts, inside).slice(0, 6);
+}
+function suraHitRow(s) {
+  return '<button class="row" data-href="#/s/' + s.n + '">'
+    + '<span class="diamond"><span>' + ar(s.n) + '</span></span>'
+    + '<span><span class="row-name">سورة ' + esc(s.name) + '</span>'
+    + '<span class="row-sub">' + s.type + ' · ' + ar(s.ayas) + ' آية · اضغط لفتح السورة</span></span>'
+    + '<span class="row-end">' + ICON.next + '</span></button>';
+}
 function renderSearch(app) {
   app.innerHTML = '<header class="topbar solid">'
     + '<button class="icon-btn" id="back" aria-label="رجوع">' + ICON.back + '</button>'
-    + '<div class="brand"><div class="brand-title">بحث في الآيات</div>'
-    + '<div class="brand-sub">يتجاهل التشكيل وصور الألف</div></div></header>'
+    + '<div class="brand"><div class="brand-title">بحث في القرآن</div>'
+    + '<div class="brand-sub">اسم سورة أو كلمة من آية · يتجاهل التشكيل</div></div></header>'
     + '<main class="shell"><div class="searchbar">' + ICON.search
-    + '<input id="q" type="search" placeholder="اكتب كلمة أو جزءًا من آية…" autocomplete="off" spellcheck="false"></div>'
+    + '<input id="q" type="search" placeholder="اكتب اسم سورة أو كلمة من آية…" autocomplete="off" spellcheck="false"></div>'
     + '<div id="out"></div></main>';
   $('#back').addEventListener('click', function () { if (history.length > 1) history.back(); else location.hash = '#/'; });
   var inp = $('#q'), out = $('#out'), t = 0;
   function draw() {
     var q = inp.value.trim();
-    if (q.length < 2) {
-      out.innerHTML = '<div class="empty">' + ICON.search + '<div>ابحث في ٦٢٣٦ آية</div>'
-        + '<div style="font-size:.8rem;margin-top:6px">جرّب: الرحمن · الصبر · يٰٓأَيُّهَا</div></div>';
+    var suras = searchSuras(q);
+    var res = q.length >= 2 ? searchVerses(q) : [];
+    if (!suras.length && !res.length) {
+      out.innerHTML = q.length < 2
+        ? '<div class="empty">' + ICON.search + '<div>ابحث باسم سورة أو بكلمة من آية</div>'
+          + '<div style="font-size:.8rem;margin-top:6px">جرّب: الكهف · يس · الصبر · ٣٦</div></div>'
+        : '<div class="empty">لا توجد نتائج</div>';
       return;
     }
-    var res = searchVerses(q);
-    if (!res.length) { out.innerHTML = '<div class="empty">لا توجد نتائج</div>'; return; }
     var nq = norm(q);
-    var html = '<div class="hint">' + ar(res.length) + ' نتيجة' + (res.length >= 400 ? ' (أول ٤٠٠)' : '') + '</div>';
+    var html = '';
+    if (suras.length) {
+      html += '<div class="group-label" style="position:static">السور</div>'
+        + '<div class="list">' + suras.map(suraHitRow).join('') + '</div>';
+    }
+    if (res.length) {
+      html += '<div class="hint"' + (suras.length ? ' style="padding-top:14px"' : '') + '>'
+        + ar(res.length) + ' نتيجة' + (suras.length ? ' في الآيات' : '') + (res.length >= 400 ? ' (أول ٤٠٠)' : '') + '</div>';
+    } else {
+      html += '<div class="hint" style="padding-top:14px">لا نتائج في الآيات</div>';
+    }
     html += res.map(function (fi) {
       var loc = locate(fi), txt = T[fi], nm = normWithMap(txt);
       var at = nm.n.indexOf(nq), body = esc(txt);
